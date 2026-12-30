@@ -60,7 +60,11 @@ pub struct Orbit {
     pub yaw: f64,
     pub pitch: f64,
     pub distance: f64,
+    /// How far the wheel can move away. Grows with a very large building.
+    pub farthest: f64,
 }
+
+const FARTHEST: f64 = 100_000.0;
 
 impl Default for Orbit {
     fn default() -> Self {
@@ -69,6 +73,7 @@ impl Default for Orbit {
             yaw: (-60.0f64).to_radians(),
             pitch: 35.0f64.to_radians(),
             distance: 18.0,
+            farthest: FARTHEST,
         }
     }
 }
@@ -82,7 +87,7 @@ impl Orbit {
 
     /// The wheel was turned; positive is towards the building.
     pub fn zoom(&mut self, scroll: f64) {
-        self.distance = (self.distance * 0.997f64.powf(scroll)).clamp(2.0, 100_000.0);
+        self.distance = (self.distance * 0.997f64.powf(scroll)).clamp(2.0, self.farthest);
     }
 
     /// Point at the whole mesh, keeping the angles. An empty mesh changes nothing.
@@ -97,6 +102,7 @@ impl Orbit {
         if !mesh.is_empty() {
             self.target = (low + high) / 2.0;
             self.distance = framing_distance((high - low).length() / 2.0, aspect).max(8.0);
+            self.farthest = (self.distance * 10.0).max(FARTHEST);
         }
     }
 
@@ -116,6 +122,24 @@ mod tests {
         assert!(orbit.pitch <= 89.0f64.to_radians());
         orbit.drag(0.0, -10_000.0);
         assert!(orbit.pitch >= 5.0f64.to_radians());
+    }
+
+    #[test]
+    fn zoom_keeps_a_very_large_building_in_view() {
+        let mut orbit = Orbit::default();
+        orbit.frame(
+            &[
+                [0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+                [100_000.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+            ],
+            1.0,
+        );
+        let framed = orbit.distance;
+        assert!(framed > 100_000.0);
+        orbit.zoom(0.0);
+        assert_eq!(orbit.distance, framed);
+        orbit.zoom(-10.0);
+        assert!(orbit.distance > framed);
     }
 
     #[test]

@@ -23,5 +23,6 @@ The line at the bottom says how many walls are shown.
 ## If something goes wrong
 
 - A file that cannot be opened is explained in red at the bottom. A project already open stays open.
+- If Maurer says it stopped unexpectedly, open it again.
 - If Maurer says the graphics driver is not working, restart the computer or update the driver.
 - On Linux, the file window and the error message need a desktop portal or the `zenity` program.
