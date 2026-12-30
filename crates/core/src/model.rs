@@ -103,3 +103,16 @@ pub struct Project {
     pub extra: Extra,
     pub building_extra: Extra,
 }
+
+impl Project {
+    /// The doors and windows of one wall, from its start to its end.
+    pub fn openings_of(&self, wall_id: i64) -> Vec<&Opening> {
+        let mut found: Vec<&Opening> = self
+            .openings
+            .iter()
+            .filter(|opening| opening.wall_id == wall_id)
+            .collect();
+        found.sort_by(|a, b| a.offset.total_cmp(&b.offset));
+        found
+    }
+}

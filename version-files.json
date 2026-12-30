@@ -9,6 +9,11 @@
       "file": "Cargo.lock",
       "kind": "regex",
       "pattern": "(name = \"maurer-core\"\\r?\\nversion = \")([^\"]+)(\")"
+    },
+    {
+      "file": "Cargo.lock",
+      "kind": "regex",
+      "pattern": "(name = \"maurer-geom\"\\r?\\nversion = \")([^\"]+)(\")"
     }
   ]
 }

@@ -29,7 +29,7 @@ Option A uses `eframe` with its `glow` backend. Option B uses `winit` 0.30 (0.31
 
 ## Checking against Python
 
-For each sample, record the triangle count, surface area and bounding box of the mesh made by the Python code. The Rust results must match: area and box within 0.001, triangle count exactly.
+For each sample, record the triangle count, surface area and bounding box of the mesh made by the Python code. The Rust results must match: area and box within 0.001, triangle count exactly for the samples (see [the decision log](decisions.md)).
 
 ## What to measure
 
