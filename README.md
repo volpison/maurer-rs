@@ -10,7 +10,7 @@ You need [Rust](https://rustup.rs/) 1.95 or newer.
 
 ```
 cargo test --workspace
-cargo run --release -p winit-spike -- samples/house.maurer
+cargo run --release -p maurer -- samples/house.maurer
 ```
 
 - [Documentation](docs/index.md)

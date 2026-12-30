@@ -680,6 +680,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "maurer"
+version = "0.1.0"
+dependencies = [
+ "epaint_default_fonts",
+ "fontdue",
+ "glam",
+ "glow",
+ "glutin",
+ "glutin-winit",
+ "maurer-core",
+ "maurer-geom",
+ "maurer-render",
+ "rfd",
+ "tiny-skia",
+ "winit",
+]
+
+[[package]]
 name = "maurer-core"
 version = "0.1.0"
 dependencies = [
@@ -1902,24 +1920,6 @@ dependencies = [
  "x11-dl",
  "x11rb",
  "xkbcommon-dl",
-]
-
-[[package]]
-name = "winit-spike"
-version = "0.1.0"
-dependencies = [
- "epaint_default_fonts",
- "fontdue",
- "glam",
- "glow",
- "glutin",
- "glutin-winit",
- "maurer-core",
- "maurer-geom",
- "maurer-render",
- "rfd",
- "tiny-skia",
- "winit",
 ]
 
 [[package]]

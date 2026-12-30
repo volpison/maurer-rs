@@ -23,7 +23,7 @@
     {
       "file": "Cargo.lock",
       "kind": "regex",
-      "pattern": "(name = \"winit-spike\"\\r?\\nversion = \")([^\"]+)(\")"
+      "pattern": "(name = \"maurer\"\\r?\\nversion = \")([^\"]+)(\")"
     }
   ]
 }
