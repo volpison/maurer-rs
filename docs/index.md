@@ -17,7 +17,7 @@ Every page of the documentation. The docs check fails if a page is missing here.
 | [File format](technical/file-format.md) | The saved data, its versions and the compatibility rules |
 | [Tests](technical/testing.md) | How the project is tested and what CI checks |
 | [Decision log](technical/decisions.md) | What was decided, and why |
-| [Spike plan](technical/spike-plan.md) | How the interface toolkit will be chosen |
+| [Spike plan](technical/spike-plan.md) | How the interface toolkit was chosen |
 | [New-project checklist](technical/new-project-checklist.md) | What to do after creating a repository from this template |
 | [Stack recipes](recipes/README.md) | Starting points for a Tauri + Svelte app and a Python desktop tool |
 | [Tauri + Svelte recipe](recipes/tauri-svelte.md) | Layout, commands, version files, CI and release for a Tauri app |

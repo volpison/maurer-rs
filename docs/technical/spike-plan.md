@@ -1,5 +1,7 @@
 # Spike plan
 
+**Finished (2026-12).** `winit` + `glow` was chosen: see [the decision log](decisions.md). The plan below is kept as it was.
+
 The question: should the interface be built with `eframe`, or with `winit` + `glow` and our own small interface?
 
 ## What both builds must do

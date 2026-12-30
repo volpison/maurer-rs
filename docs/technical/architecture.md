@@ -12,9 +12,7 @@ A Cargo workspace. Rules that take data in and give data out stay apart from the
 | `crates/geom/src/camera.rs` | The orbit camera, and how dragging and the wheel move it |
 | `scripts/python_figures.py` | Makes the figures the geometry is checked against |
 | `crates/render/src/lib.rs` | Draws a mesh with `glow`, on OpenGL 2.1 or OpenGL ES 2.0 and newer |
-| `apps/eframe-spike/src/main.rs` | Opens the window, and explains when it cannot |
-| `apps/eframe-spike/src/app.rs` | The toolbar, 3D view and status line |
-| `apps/winit-spike/src/main.rs` | Starts the other build, and explains when it cannot |
+| `apps/winit-spike/src/main.rs` | Starts the viewer, and explains when it cannot |
 | `apps/winit-spike/src/window.rs` | The window and its OpenGL context, with `glutin` |
 | `apps/winit-spike/src/app.rs` | Mouse, keyboard and the order of drawing |
 | `apps/winit-spike/src/ui.rs` | Where the controls are and what is under the mouse; no drawing |
@@ -24,7 +22,7 @@ A Cargo workspace. Rules that take data in and give data out stay apart from the
 | `crates/core/tests/` | Tests of the reader, with files of older schemas |
 | `samples/` | Projects to open by hand and to compare with the Python program |
 
-There are two applications until the [spike](spike-plan.md) is decided; the losing one is then removed.
+The application keeps the name `winit-spike` for now; renaming it is a change of its own. The [spike](spike-plan.md) that chose this way of building the interface is recorded in the [decision log](decisions.md).
 
 The renderer draws inside an interface that uses the same graphics context. It must leave that context as it found it, above all by using its own vertex array wherever the driver has them.
 

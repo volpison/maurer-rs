@@ -23,11 +23,6 @@
     {
       "file": "Cargo.lock",
       "kind": "regex",
-      "pattern": "(name = \"eframe-spike\"\\r?\\nversion = \")([^\"]+)(\")"
-    },
-    {
-      "file": "Cargo.lock",
-      "kind": "regex",
       "pattern": "(name = \"winit-spike\"\\r?\\nversion = \")([^\"]+)(\")"
     }
   ]
