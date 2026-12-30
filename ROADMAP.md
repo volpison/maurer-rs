@@ -1,23 +1,29 @@
 # Roadmap
 
-Where this project is going, and where it is not. Replace the text in each section when you start a project from this template.
-
 ## What this is
 
-One or two sentences: what the project is for and who it is for.
+A Rust version of [Maurer](https://github.com/volpison/maurer), a small BIM program for drawing a building and studying its sun and heat. It aims to be compact and to run on modest computers.
 
 ## What it is not
 
-Scope rules, written early. A good list names things that are tempting but out of scope, and why. For example: "It plans and writes; it does not produce images, video or audio."
+- Not a second file format: it reads the same `.maurer` files as the Python program.
+- Not a replacement until it does what the Python program does. New features go there first.
+- Not a full BIM or CAD suite.
 
 ## Now
 
-The step being built. Link to its design page in `docs/technical/` if there is one.
+The [spike](docs/technical/spike-plan.md): `eframe`, or `winit` + `glow`?
+
+1. ✅ Read `.maurer` files
+2. Geometry: wall joints, openings, meshes and camera
+3. The `eframe` build
+4. The `winit` + `glow` build
+5. Measure, decide, remove the other build
 
 ## Next
 
-The agreed order of the next few steps. Mark finished steps with ✅ and keep them, so the history of the plan stays readable.
+Planned after the spike's decision.
 
 ## Later
 
-Ideas that are wanted but not scheduled. Moving an idea here is a decision: note it in [the decision log](docs/technical/decisions.md).
+Saving, editing, the plan view, rooms, shadows, the sun study and the heat estimate.

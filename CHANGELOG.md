@@ -5,7 +5,7 @@ What changed for users, newest first. Format: [Keep a Changelog](https://keepach
 ## [Unreleased]
 
 ### Added
-- Nothing yet.
+- Reading `.maurer` project files (schema 1 to 6). There is no program to run yet.
 
 <!--
 When releasing: rename "Unreleased" to "[x.y.z] - YYYY-MM-DD", add a fresh Unreleased above it.

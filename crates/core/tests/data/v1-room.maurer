@@ -1,0 +1,101 @@
+{
+  "file_type": "maurer-project",
+  "schema_version": 1,
+  "min_reader_version": 1,
+  "building": {
+    "next_id": 8,
+    "levels": [
+      {
+        "id": 1,
+        "name": "Ground floor",
+        "elevation": 0.0
+      }
+    ],
+    "walls": [
+      {
+        "id": 2,
+        "level_id": 1,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          7,
+          0
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 3,
+        "level_id": 1,
+        "start": [
+          7,
+          0
+        ],
+        "end": [
+          7,
+          5
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 4,
+        "level_id": 1,
+        "start": [
+          7,
+          5
+        ],
+        "end": [
+          0,
+          5
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 5,
+        "level_id": 1,
+        "start": [
+          0,
+          5
+        ],
+        "end": [
+          0,
+          3
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 6,
+        "level_id": 1,
+        "start": [
+          0,
+          3
+        ],
+        "end": [
+          0,
+          2
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 7,
+        "level_id": 1,
+        "start": [
+          0,
+          2
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      }
+    ]
+  }
+}
