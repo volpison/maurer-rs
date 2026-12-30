@@ -15,7 +15,7 @@ A Rust version of [Maurer](https://github.com/volpison/maurer), a small BIM prog
 The [spike](docs/technical/spike-plan.md): `eframe`, or `winit` + `glow`?
 
 1. ✅ Read `.maurer` files
-2. Geometry: wall joints, openings, meshes and camera
+2. ✅ Geometry: wall joints, openings, meshes and camera
 3. The `eframe` build
 4. The `winit` + `glow` build
 5. Measure, decide, remove the other build

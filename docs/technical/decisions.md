@@ -67,3 +67,9 @@ Left out: renaming the repositories. Revisit when the Rust version can replace t
 Decided: an ID must be a whole number, a length a number, a name text, and a list a list. Such a file is reported as damaged.
 Why: Maurer always writes these types. The Python reader also accepts some others (such as `2.5` as an ID, cut to 2), which would only hide a mistake made by hand.
 Left out: matching the Python reader in every such case. Revisit if a real file is refused.
+
+## Geometry matches Python in shape, not bit for bit (2026-12)
+
+Decided: the Rust geometry repeats the steps of the Python one, and is checked by triangle count, area, volume and bounding box of sample files.
+Why: where a door or window ends exactly on the end of a wall, a corner lies on the cut, and rounding decides which side it falls. NumPy rounds differently, which can add or remove a face inside the solid. In random buildings compared during the port, volume and bounding box agreed; with NumPy's matrix products written out as plain sums, area agreed too.
+Left out: treating tiny distances as zero. It would have to change both programs.
