@@ -163,3 +163,34 @@ fn drops_names_of_a_level_that_no_longer_exists() {
     assert!(project.room_names.is_empty());
     assert_eq!(project.next_id, 5);
 }
+
+#[test]
+fn refuses_a_schema_below_the_first() {
+    for schema in [0, -1] {
+        assert_eq!(
+            changed("/schema_version", json!(schema)),
+            Err(LoadError::Damaged)
+        );
+    }
+}
+
+#[test]
+fn refuses_numbers_too_large_to_measure() {
+    // A flat "triangle": all three corners on one line.
+    let flat = json!([[1e200, 1e200], [3e200, 3e200], [5e200, 5e200]]);
+    assert_eq!(
+        changed("/building/slabs/0/outline", flat),
+        Err(LoadError::Damaged)
+    );
+
+    // A wall longer than a number can hold, with and without an opening.
+    let mut data = small();
+    data["building"]["walls"][0]["start"] = json!([-1e308, 0]);
+    data["building"]["walls"][0]["end"] = json!([1e308, 0]);
+    let mut bare = data.clone();
+    bare["building"]["openings"] = json!([]);
+    assert_eq!(from_value(bare), Err(LoadError::Damaged));
+    data["building"]["openings"][0]["offset"] = json!(1.7e308);
+    data["building"]["openings"][0]["width"] = json!(1.7e308);
+    assert_eq!(from_value(data), Err(LoadError::Damaged));
+}

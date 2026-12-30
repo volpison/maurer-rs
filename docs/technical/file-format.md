@@ -33,6 +33,7 @@ The format is defined by [the Python program](https://github.com/volpison/maurer
 - A slab with `start` and `end` and no `outline` is read as a rectangle.
 - A room name of a level that no longer exists is dropped.
 - IDs are unique, and there is at least one level.
+- A `schema_version` below 1, or numbers too large to measure with, make the file damaged.
 
 ## Versions
 

@@ -61,6 +61,9 @@ pub fn from_value(data: Value) -> Result<Project> {
         return Err(LoadError::Newer);
     }
     let schema = integer(&data, "schema_version")?;
+    if schema < 1 {
+        return Err(Damaged);
+    }
     let mut building = match data.get("building") {
         Some(Value::Object(building)) => building.clone(),
         _ => return Err(Damaged),
@@ -99,6 +102,7 @@ pub fn from_value(data: Value) -> Result<Project> {
             ),
         };
         if wall.start == wall.end
+            || !wall.length().is_finite()
             || !on_a_level(wall.level_id)
             || wall.thickness <= 0.0
             || wall.height <= 0.0

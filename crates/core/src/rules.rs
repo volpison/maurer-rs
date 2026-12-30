@@ -15,7 +15,8 @@ pub(crate) fn opening_fits(wall: &Wall, opening: &Opening, others: &[Opening]) -
     }
     let left = opening.offset - opening.width / 2.0;
     let right = opening.offset + opening.width / 2.0;
-    if left < -SLACK || right > wall.length() + SLACK {
+    // Huge numbers add up to infinity, which would compare as fitting.
+    if !right.is_finite() || left < -SLACK || right > wall.length() + SLACK {
         return false;
     }
     if opening.sill + opening.height > wall.height + SLACK {
@@ -37,7 +38,9 @@ fn away(point: Point, a: Point, b: Point) -> f64 {
         0.0
     };
     let share = share.clamp(0.0, 1.0);
-    (point[0] - a[0] - share * dx).hypot(point[1] - a[1] - share * dy)
+    let far = (point[0] - a[0] - share * dx).hypot(point[1] - a[1] - share * dy);
+    // Huge coordinates overflow and cannot be measured: count them as touching.
+    if far.is_finite() { far } else { 0.0 }
 }
 
 fn turn(a: Point, b: Point, c: Point) -> f64 {
