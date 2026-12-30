@@ -1,0 +1,84 @@
+{
+  "file_type": "maurer-project",
+  "schema_version": 2,
+  "min_reader_version": 2,
+  "building": {
+    "next_id": 7,
+    "levels": [
+      {
+        "id": 1,
+        "name": "Ground floor",
+        "elevation": 0.0
+      }
+    ],
+    "walls": [
+      {
+        "id": 2,
+        "level_id": 1,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          6,
+          0
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 3,
+        "level_id": 1,
+        "start": [
+          6,
+          0
+        ],
+        "end": [
+          6,
+          4
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 4,
+        "level_id": 1,
+        "start": [
+          6,
+          4
+        ],
+        "end": [
+          0,
+          4
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 5,
+        "level_id": 1,
+        "start": [
+          0,
+          4
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      }
+    ],
+    "openings": [
+      {
+        "id": 6,
+        "wall_id": 2,
+        "kind": "door",
+        "offset": 1.5,
+        "width": 0.9,
+        "height": 2.1,
+        "sill": 0.0
+      }
+    ]
+  }
+}

@@ -1,25 +1,15 @@
 # Architecture
 
-> A skeleton. Replace the text below with the project's own structure.
+A Cargo workspace. Rules that take data in and give data out stay apart from the window and the graphics card (see [the conventions](../../CONVENTIONS.md)).
 
-How the code is organised, for a developer who is new to it. Follow [the conventions](../../CONVENTIONS.md): one reason to change per file, pure logic apart from the machine, one boundary to the outside world.
+| Folder | What it holds |
+|---|---|
+| `crates/core/src/model.rs` | The building: levels, walls, openings, slabs, room names, location |
+| `crates/core/src/rules.rs` | What makes an opening, a slab outline or a location possible |
+| `crates/core/src/project_file.rs` | Reading `.maurer` files; the only part that touches the disk |
+| `crates/core/tests/` | Tests of the reader, with files of older schemas |
+| `samples/` | Projects to open by hand and to compare with the Python program |
 
-## Layers
+The geometry, renderer and application folders arrive with the steps of the [spike plan](spike-plan.md).
 
-Describe the layers from the inside out. A useful default:
-
-```
-  user interface        thin: shows data, calls rules
-        │
-  pure rules            data in, data out: no screen, no disk, no network
-        │
-  boundary              the only code that touches files, network and the operating system
-```
-
-## Folders
-
-List each top-level folder and what it holds, in one line each. Mirror the shape in `tests/` and `docs/`.
-
-## How to add a feature
-
-Write the steps for the most common kind of change (a new screen, a new kind of document, a new command), as a checklist. If the list touches many unrelated places, the structure needs work: record that in [the decision log](decisions.md).
+Elements are kept in vectors, in the order of the file, and found by ID. Unknown fields are kept in each element's `extra`, ready for when saving is added.

@@ -26,10 +26,26 @@ jobs:
       - name: Source file headers
         run: node scripts/check-headers.mjs
 
-  # Add the project's tests here. Test on the platform users really have:
-  #
-  # test:
-  #   runs-on: windows-latest   # or ubuntu-latest / macos-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - ... install, test, build
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        run: |
+          rustup update stable
+          rustup default stable
+          rustup component add rustfmt clippy
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Lints
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked

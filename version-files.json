@@ -1,3 +1,14 @@
 {
-  "files": []
+  "files": [
+    {
+      "file": "Cargo.toml",
+      "kind": "toml",
+      "section": "workspace.package"
+    },
+    {
+      "file": "Cargo.lock",
+      "kind": "regex",
+      "pattern": "(name = \"maurer-core\"\\r?\\nversion = \")([^\"]+)(\")"
+    }
+  ]
 }

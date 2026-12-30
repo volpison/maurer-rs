@@ -55,3 +55,15 @@ Left out: a full starter app per stack. Add one only when two projects have need
 Decided: projects use the MIT licence unless they say otherwise, and each source file starts with `SPDX-FileCopyrightText` and `SPDX-License-Identifier`; `scripts/check-headers.mjs` checks this in CI.
 Why: a file copied elsewhere still says who owns it and under which licence, and a rule nobody checks drifts.
 Left out: a list of contributors in each file (Git history has it) and full REUSE compliance (a `LICENSES/` folder and licensing information for docs, data and images). Revisit if a project mixes licences or must pass the REUSE linter.
+
+## A separate repository for the Rust version (2026-12)
+
+Decided: the Rust version lives in `maurer-rs`; the Python program stays in `maurer` and remains the reference.
+Why: each has its own tools, checks and releases.
+Left out: renaming the repositories. Revisit when the Rust version can replace the Python one.
+
+## The reader is strict about value types (2026-12)
+
+Decided: an ID must be a whole number, a length a number, a name text, and a list a list. Such a file is reported as damaged.
+Why: Maurer always writes these types. The Python reader also accepts some others (such as `2.5` as an ID, cut to 2), which would only hide a mistake made by hand.
+Left out: matching the Python reader in every such case. Revisit if a real file is refused.

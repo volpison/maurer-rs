@@ -1,0 +1,305 @@
+{
+  "file_type": "maurer-project",
+  "schema_version": 6,
+  "min_reader_version": 4,
+  "building": {
+    "next_id": 23,
+    "levels": [
+      {
+        "id": 1,
+        "name": "Ground floor",
+        "elevation": 0.0
+      },
+      {
+        "id": 2,
+        "name": "Level 2",
+        "elevation": 2.95
+      }
+    ],
+    "walls": [
+      {
+        "id": 3,
+        "level_id": 1,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          8,
+          0
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 4,
+        "level_id": 1,
+        "start": [
+          8,
+          0
+        ],
+        "end": [
+          8,
+          4
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 5,
+        "level_id": 1,
+        "start": [
+          8,
+          4
+        ],
+        "end": [
+          5,
+          4
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 6,
+        "level_id": 1,
+        "start": [
+          5,
+          4
+        ],
+        "end": [
+          5,
+          6
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 7,
+        "level_id": 1,
+        "start": [
+          5,
+          6
+        ],
+        "end": [
+          0,
+          6
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 8,
+        "level_id": 1,
+        "start": [
+          0,
+          6
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 9,
+        "level_id": 1,
+        "start": [
+          5,
+          0
+        ],
+        "end": [
+          5,
+          4
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 10,
+        "level_id": 2,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          5,
+          0
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 11,
+        "level_id": 2,
+        "start": [
+          5,
+          0
+        ],
+        "end": [
+          5,
+          4
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 12,
+        "level_id": 2,
+        "start": [
+          5,
+          4
+        ],
+        "end": [
+          0,
+          4
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      },
+      {
+        "id": 13,
+        "level_id": 2,
+        "start": [
+          0,
+          4
+        ],
+        "end": [
+          0,
+          0
+        ],
+        "thickness": 0.15,
+        "height": 2.8
+      }
+    ],
+    "openings": [
+      {
+        "id": 14,
+        "wall_id": 3,
+        "kind": "door",
+        "offset": 1.5,
+        "width": 0.9,
+        "height": 2.1,
+        "sill": 0.0
+      },
+      {
+        "id": 15,
+        "wall_id": 3,
+        "kind": "window",
+        "offset": 3.5,
+        "width": 1.2,
+        "height": 1.2,
+        "sill": 0.9
+      },
+      {
+        "id": 16,
+        "wall_id": 4,
+        "kind": "window",
+        "offset": 2.0,
+        "width": 1.5,
+        "height": 1.2,
+        "sill": 0.9
+      },
+      {
+        "id": 17,
+        "wall_id": 9,
+        "kind": "door",
+        "offset": 2.0,
+        "width": 0.8,
+        "height": 2.1,
+        "sill": 0.0
+      },
+      {
+        "id": 18,
+        "wall_id": 10,
+        "kind": "window",
+        "offset": 2.5,
+        "width": 1.4,
+        "height": 1.2,
+        "sill": 0.9
+      }
+    ],
+    "slabs": [
+      {
+        "id": 19,
+        "level_id": 1,
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            0,
+            6
+          ]
+        ],
+        "thickness": 0.15
+      },
+      {
+        "id": 20,
+        "level_id": 2,
+        "outline": [
+          [
+            0,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            0,
+            4
+          ]
+        ],
+        "thickness": 0.15
+      }
+    ],
+    "room_names": [
+      {
+        "id": 21,
+        "level_id": 1,
+        "at": [
+          2,
+          3
+        ],
+        "name": "Living room"
+      },
+      {
+        "id": 22,
+        "level_id": 1,
+        "at": [
+          6.5,
+          2
+        ],
+        "name": "Kitchen"
+      }
+    ],
+    "site": {
+      "latitude": -10.5,
+      "longitude": -40.25,
+      "utc_offset": -3,
+      "north": 30
+    }
+  }
+}
