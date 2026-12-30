@@ -24,6 +24,8 @@ PYTHONPATH=../maurer python scripts/python_figures.py             # Linux, macOS
 $env:PYTHONPATH = "../maurer"; python scripts/python_figures.py    # PowerShell
 ```
 
+The window is checked by hand: the items in the [spike plan](spike-plan.md). On Linux, a missing driver feature can be imitated with Mesa variables, for example `MESA_GL_VERSION_OVERRIDE=1.4` to force OpenGL ES.
+
 ## What CI does
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request: the docs and script checks on Ubuntu, and formatting, lints and tests on Windows and Ubuntu.

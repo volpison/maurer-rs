@@ -7,6 +7,6 @@ mod camera;
 mod joints;
 mod solids;
 
-pub use camera::{FIELD_OF_VIEW, framing_distance, view_projection};
+pub use camera::{FIELD_OF_VIEW, Orbit, framing_distance, view_projection};
 pub use joints::outlines;
 pub use solids::{Vertex, project_mesh, slab_mesh, wall_mesh};

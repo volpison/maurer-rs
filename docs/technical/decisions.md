@@ -79,3 +79,21 @@ Left out: treating tiny distances as zero. It would have to change both programs
 Decided: cuts and triangles are worked out relative to the wall start, or the first corner of a slab, and moved back at the end.
 Why: far from the origin, rounding upset the fixed tolerances, and the volume of a solid could change with where it stood.
 Left out: changing the corner calculation in `joints.rs`, which showed no such effect on volume.
+
+## The minimum Rust version is 1.95 (2026-12)
+
+Decided: the workspace asks for Rust 1.95 instead of 1.85.
+Why: `eframe` 0.38 needs it.
+Left out: an older `eframe`. Revisit when the spike is decided.
+
+## The renderer also works on OpenGL ES (2026-12)
+
+Decided: the shared renderer draws on desktop OpenGL 2.1 or newer and on OpenGL ES 2.0 or newer.
+Why: `eframe` falls back to OpenGL ES when it cannot get desktop OpenGL, and refusing it would leave a working computer without a 3D view.
+Left out: asking `eframe` for desktop OpenGL only.
+
+## The eframe build retries without anti-aliasing (2026-12)
+
+Decided: the window is asked for with 4x anti-aliasing, and once more without it if that fails.
+Why: `eframe` does not start when the graphics chip cannot give the number of samples asked for.
+Left out: never using anti-aliasing; edges look clearly better with it.

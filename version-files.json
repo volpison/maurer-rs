@@ -14,6 +14,16 @@
       "file": "Cargo.lock",
       "kind": "regex",
       "pattern": "(name = \"maurer-geom\"\\r?\\nversion = \")([^\"]+)(\")"
+    },
+    {
+      "file": "Cargo.lock",
+      "kind": "regex",
+      "pattern": "(name = \"maurer-render\"\\r?\\nversion = \")([^\"]+)(\")"
+    },
+    {
+      "file": "Cargo.lock",
+      "kind": "regex",
+      "pattern": "(name = \"eframe-spike\"\\r?\\nversion = \")([^\"]+)(\")"
     }
   ]
 }
