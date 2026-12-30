@@ -89,8 +89,9 @@ pub fn layout(c: &Contents) -> Layout {
         w: c.width,
         h: status.y - TOOLBAR,
     };
-    let list = levels.filter(|_| c.list_open).map(|button| {
-        let fitting = ((view.h / ITEM) as usize).clamp(1, c.choices);
+    let list_fits = c.list_open && view.h >= ITEM;
+    let list = levels.filter(|_| list_fits).map(|button| {
+        let fitting = ((view.h / ITEM) as usize).min(c.choices);
         let list = Rect {
             x: button.x,
             y: TOOLBAR,
@@ -205,6 +206,14 @@ mod tests {
         let (list, first) = layout.list.unwrap();
         assert!(list.y + list.h <= layout.status.y);
         assert_eq!(first + (list.h / ITEM) as usize, 100);
+    }
+
+    #[test]
+    fn a_window_too_short_for_a_line_shows_no_list() {
+        let mut contents = contents();
+        contents.list_open = true;
+        contents.height = 40.0;
+        assert_eq!(layout(&contents).list, None);
     }
 
     #[test]

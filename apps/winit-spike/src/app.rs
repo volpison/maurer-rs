@@ -214,9 +214,18 @@ impl App<'_> {
         }
     }
 
-    fn wheel(&mut self, pixels: f32) {
+    /// Returns whether the interface changed, and not only the view.
+    fn wheel(&mut self, pixels: f32) -> bool {
+        // A sideways scroll moves nothing.
+        if pixels == 0.0 {
+            return false;
+        }
         match self.under_mouse() {
-            Some(Target::View) => self.orbit.zoom(f64::from(pixels)),
+            Some(Target::View) => {
+                self.orbit.zoom(f64::from(pixels));
+                self.redraw_view();
+                false
+            }
             Some(Target::Choice(_) | Target::List) => {
                 let (layout, _) = self.layout();
                 let first = layout.list.map_or(0, |(_, first)| first);
@@ -225,8 +234,9 @@ impl App<'_> {
                 } else {
                     first + 1
                 };
+                true
             }
-            _ => {}
+            _ => false,
         }
     }
 
@@ -240,9 +250,9 @@ impl App<'_> {
         };
         let size = screen.view.window.inner_size();
         // A minimised window has no size.
-        let Some(mut picture) = Pixmap::new(size.width, size.height) else {
+        if size.width == 0 || size.height == 0 {
             return;
-        };
+        }
         let gl = &screen.view.gl;
         if self.dirty {
             let status = self.shown.as_ref().map(Shown::status);
@@ -261,12 +271,17 @@ impl App<'_> {
                 message,
             };
             let dark = screen.view.window.theme() != Some(Theme::Light);
-            self.painter
-                .draw(&mut picture, scale, &layout, &words, hover, dark);
-            screen
-                .overlay
-                .upload(gl, size.width, size.height, picture.data());
-            self.dirty = false;
+            // A window larger than the card can hold gets a smaller, stretched picture.
+            let (width, height, shrink) = screen.overlay.fit(size.width, size.height);
+            if let Some(mut picture) = Pixmap::new(width, height) {
+                let scale = scale * shrink;
+                self.painter
+                    .draw(&mut picture, scale, &layout, &words, hover, dark);
+                match screen.overlay.upload(gl, width, height, picture.data()) {
+                    Ok(()) => self.dirty = false,
+                    Err(error) => eprintln!("{error}"),
+                }
+            }
         }
 
         // SAFETY: plain state changes on the current context.
@@ -327,8 +342,14 @@ impl App<'_> {
         Ok(())
     }
 
+    /// Draw the interface and the view again.
     fn redraw(&mut self) {
         self.dirty = true;
+        self.redraw_view();
+    }
+
+    /// Draw the view again, with the picture of the interface as it is.
+    fn redraw_view(&self) {
         if let Some(screen) = &self.screen {
             screen.view.window.request_redraw();
         }
@@ -385,6 +406,10 @@ impl ApplicationHandler for App<'_> {
                 {
                     let (x, y) = (now.0 - last.0, now.1 - last.1);
                     self.orbit.drag(f64::from(x), f64::from(y));
+                    // The controls change only when the pointer reaches or leaves one.
+                    if before == self.under_mouse() {
+                        return self.redraw_view();
+                    }
                 } else if before == self.under_mouse() {
                     return;
                 }
@@ -408,7 +433,9 @@ impl ApplicationHandler for App<'_> {
                     MouseScrollDelta::LineDelta(_, lines) => lines * NOTCH,
                     MouseScrollDelta::PixelDelta(moved) => moved.y as f32 / self.scale(),
                 };
-                self.wheel(pixels);
+                if !self.wheel(pixels) {
+                    return;
+                }
             }
             WindowEvent::Focused(false) => {
                 self.list_open = false;

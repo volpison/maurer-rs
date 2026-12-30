@@ -14,6 +14,12 @@ void main() {
 }
 ";
 const FRAGMENT: &str = "
+// OpenGL ES may round to ten bits, too few to pick the right pixel of a wide window.
+#ifdef GL_ES
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#endif
+#endif
 uniform sampler2D picture;
 IN vec2 place;
 #if __VERSION__ == 100 || __VERSION__ == 120
@@ -29,6 +35,8 @@ pub struct Overlay {
     corners: glow::Buffer,
     array: Option<glow::VertexArray>,
     texture: glow::Texture,
+    /// The largest width or height of a texture on this card.
+    largest: u32,
 }
 
 impl Overlay {
@@ -81,15 +89,33 @@ impl Overlay {
                 corners,
                 array,
                 texture,
+                largest: gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE).max(1) as u32,
             })
         }
     }
 
+    /// The picture size for a window of this size, and how much smaller it is.
+    pub fn fit(&self, width: u32, height: u32) -> (u32, u32, f32) {
+        fit(width, height, self.largest)
+    }
+
     /// `pixels` are rows of premultiplied RGBA from the top.
-    pub fn upload(&self, gl: &glow::Context, width: u32, height: u32, pixels: &[u8]) {
+    pub fn upload(
+        &self,
+        gl: &glow::Context,
+        width: u32,
+        height: u32,
+        pixels: &[u8],
+    ) -> Result<(), String> {
         assert_eq!(pixels.len(), width as usize * height as usize * 4);
         // SAFETY: the slice is exactly as long as the size says, checked above.
         unsafe {
+            // Forget errors left by earlier calls, so that the check below is about this one.
+            for _ in 0..8 {
+                if gl.get_error() == glow::NO_ERROR {
+                    break;
+                }
+            }
             gl.bind_texture(glow::TEXTURE_2D, Some(self.texture));
             gl.tex_image_2d(
                 glow::TEXTURE_2D,
@@ -102,6 +128,10 @@ impl Overlay {
                 glow::UNSIGNED_BYTE,
                 glow::PixelUnpackData::Slice(Some(pixels)),
             );
+            match gl.get_error() {
+                glow::NO_ERROR => Ok(()),
+                error => Err(format!("the interface picture was refused: {error:#x}")),
+            }
         }
     }
 
@@ -138,5 +168,24 @@ impl Overlay {
                 gl.delete_vertex_array(array);
             }
         }
+    }
+}
+
+/// Keep both sides within `largest`, and the shape as it was.
+fn fit(width: u32, height: u32, largest: u32) -> (u32, u32, f32) {
+    let shrink = (largest as f32 / width.max(height).max(1) as f32).min(1.0);
+    let side = |length: u32| ((length as f32 * shrink) as u32).clamp(1, largest);
+    (side(width), side(height), shrink)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit;
+
+    #[test]
+    fn the_picture_never_exceeds_what_the_card_holds() {
+        assert_eq!(fit(1000, 700, 4096), (1000, 700, 1.0));
+        assert_eq!(fit(3840, 2160, 1920), (1920, 1080, 0.5));
+        assert_eq!(fit(100, 4000, 1000), (25, 1000, 0.25));
     }
 }

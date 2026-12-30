@@ -19,5 +19,5 @@ maurer-core = { path = "../../crates/core" }
 maurer-geom = { path = "../../crates/geom" }
 maurer-render = { path = "../../crates/render" }
 rfd = "0.18"
-tiny-skia = "0.12"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }

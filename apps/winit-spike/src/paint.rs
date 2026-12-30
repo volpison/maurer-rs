@@ -150,8 +150,13 @@ impl Painter {
         if let Some(message) = words.message {
             let view = layout.view;
             let lines = crate::ui::wrap(message, view.w * 0.8, |s| self.message_width(s));
-            let mut y = view.y + view.h / 2.0 - LINE * (lines.len() as f32 - 1.0) / 2.0;
+            // Centred; in a view too low for all of it, the beginning is what shows.
+            let centred = view.y + view.h / 2.0 - LINE * (lines.len() as f32 - 1.0) / 2.0;
+            let mut y = centred.max(view.y + LINE / 2.0);
             for line in lines {
+                if y + LINE / 2.0 > view.y + view.h {
+                    break;
+                }
                 let x = view.x + (view.w - self.message_width(&line)) / 2.0;
                 let grey = [211, 211, 211];
                 self.text_at(picture, scale, (x, y), &line, grey, MESSAGE);
