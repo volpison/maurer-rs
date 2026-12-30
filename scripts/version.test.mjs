@@ -74,3 +74,13 @@ test("the config must have a files list", () => {
   assert.throws(() => loadConfig(() => "{}"), /files/);
   assert.throws(() => loadConfig(() => null), /missing/);
 });
+
+test("two entries for one file are both checked", () => {
+  const files = ["a", "b"].map((name) => ({ file: "lock", kind: "regex", pattern: `(${name} = )([0-9.]+)()` }));
+  const d = { lock: "a = 1.0.0\nb = 1.1.0\n" };
+  assert.equal(problems(readVersions(files, reader(d))).length, 1);
+  d.lock = "a = 1.1.0\nb = 1.0.0\n";
+  assert.equal(problems(readVersions(files, reader(d)), "v1.1.0").length, 1);
+  setVersions(files, "1.2.0", reader(d), (f, t) => (d[f] = t));
+  assert.deepEqual(problems(readVersions(files, reader(d)), "v1.2.0"), []);
+});

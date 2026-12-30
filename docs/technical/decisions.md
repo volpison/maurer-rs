@@ -73,3 +73,9 @@ Left out: matching the Python reader in every such case. Revisit if a real file 
 Decided: the Rust geometry repeats the steps of the Python one, and is checked by triangle count, area, volume and bounding box of sample files.
 Why: where a door or window ends exactly on the end of a wall, a corner lies on the cut, and rounding decides which side it falls. NumPy rounds differently, which can add or remove a face inside the solid. In random buildings compared during the port, volume and bounding box agreed; with NumPy's matrix products written out as plain sums, area agreed too.
 Left out: treating tiny distances as zero. It would have to change both programs.
+
+## Walls and slabs are built around their own start (2026-12)
+
+Decided: cuts and triangles are worked out relative to the wall start, or the first corner of a slab, and moved back at the end.
+Why: far from the origin, rounding upset the fixed tolerances, and the volume of a solid could change with where it stood.
+Left out: changing the corner calculation in `joints.rs`, which showed no such effect on volume.

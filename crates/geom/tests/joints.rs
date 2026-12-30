@@ -133,3 +133,43 @@ fn short_and_thick_walls_keep_a_proper_shape() {
 fn an_empty_project_has_no_mesh() {
     assert!(project_mesh(&build(&[], 0.2, json!([])), None).is_empty());
 }
+
+/// Where a building stands on the plan must not change its solid.
+#[test]
+fn far_from_the_origin_the_solid_is_the_same() {
+    let door = json!([{"id": 9, "wall_id": 4, "kind": "door", "offset": 0.45,
+                       "width": 0.9, "height": 2.1, "sill": 0.0}]);
+    let at = |shift: f64| {
+        let p = |x: f64, y: f64| (x + shift, y + shift);
+        let mut project = build(
+            &[
+                (p(2.0, 2.0), p(2.0, 1.0)),
+                (p(-1.0, 0.0), p(2.0, 1.0)),
+                (p(2.0, 1.0), p(0.0, 0.0)),
+            ],
+            0.2,
+            door.clone(),
+        );
+        project.walls[0].thickness = 0.6;
+        project.walls[1].thickness = 0.3;
+        // Measured back at the origin, so that the measuring itself stays exact.
+        let six: f64 = project_mesh(&project, None)
+            .chunks(3)
+            .map(|t| {
+                let [a, b, c] = [0, 1, 2].map(|i| {
+                    glam::DVec3::from_slice(&t[i][..3]) - glam::DVec3::new(shift, shift, 0.0)
+                });
+                a.dot(b.cross(c))
+            })
+            .sum();
+        six / 6.0
+    };
+    let near = at(0.0);
+    for shift in [1e5, 1e6] {
+        assert!(
+            (at(shift) - near).abs() < 1e-6,
+            "{shift}: {} is not {near}",
+            at(shift)
+        );
+    }
+}

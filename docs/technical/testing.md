@@ -20,7 +20,8 @@ node scripts/check-headers.mjs                           # SPDX lines in source 
 `crates/geom/tests/parity.rs`: the camera, and the meshes of four files, must match the Python program. After the Python geometry or a sample changes, make the figures again with the Python repository beside this one:
 
 ```
-PYTHONPATH=../maurer python scripts/python_figures.py
+PYTHONPATH=../maurer python scripts/python_figures.py             # Linux, macOS, Git Bash
+$env:PYTHONPATH = "../maurer"; python scripts/python_figures.py    # PowerShell
 ```
 
 ## What CI does

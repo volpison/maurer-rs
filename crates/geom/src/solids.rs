@@ -128,7 +128,14 @@ pub fn wall_mesh(
     outline: Option<&[DVec2]>,
 ) -> Vec<Vertex> {
     let square = footprint(wall);
-    let outline = outline.unwrap_or(&square);
+    // Cut and triangulate as if the wall started at the origin. Far from the origin,
+    // rounding would otherwise upset the tolerances used here.
+    let start = DVec2::from(wall.start);
+    let outline: Vec<DVec2> = outline
+        .unwrap_or(&square)
+        .iter()
+        .map(|&p| p - start)
+        .collect();
     // (left, right, bottom, top); None reaches to the end of the outline.
     let mut pieces = Vec::new();
     let mut done = None;
@@ -141,20 +148,23 @@ pub fn wall_mesh(
     }
     pieces.push((done, None, 0.0, wall.height));
 
-    let start = DVec2::from(wall.start);
     let step = (DVec2::from(wall.end) - start) / wall.length();
     let mut mesh = Vec::new();
     for (left, right, bottom, top) in pieces {
-        let mut polygon = outline.to_vec();
+        let mut polygon = outline.clone();
         if let Some(left) = left {
-            polygon = clip(&polygon, |p| (p - start).dot(step) - left);
+            polygon = clip(&polygon, |p| p.dot(step) - left);
         }
         if let Some(right) = right {
-            polygon = clip(&polygon, |p| right - (p - start).dot(step));
+            polygon = clip(&polygon, |p| right - p.dot(step));
         }
         if area(&polygon) > 1e-9 && top - bottom > 1e-6 {
             prism(&mut mesh, &polygon, elevation + bottom, elevation + top);
         }
+    }
+    for vertex in &mut mesh {
+        vertex[0] += start.x;
+        vertex[1] += start.y;
     }
     mesh
 }
@@ -164,8 +174,17 @@ pub fn slab_mesh(slab: &Slab, elevation: f64) -> Vec<Vertex> {
     if area(&outline) < 0.0 {
         outline.reverse(); // drawn clockwise
     }
+    // Triangulated around its first corner, for the same reason as a wall.
+    let origin = outline.first().copied().unwrap_or(DVec2::ZERO);
+    for corner in &mut outline {
+        *corner -= origin;
+    }
     let mut mesh = Vec::new();
     prism(&mut mesh, &outline, elevation - slab.thickness, elevation);
+    for vertex in &mut mesh {
+        vertex[0] += origin.x;
+        vertex[1] += origin.y;
+    }
     mesh
 }
 

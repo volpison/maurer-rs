@@ -4,7 +4,8 @@
 
 Run from the root of this repository, with the Python repository on the path:
 
-    PYTHONPATH=../maurer python scripts/python_figures.py
+    PYTHONPATH=../maurer python scripts/python_figures.py             (Linux, Git Bash)
+    $env:PYTHONPATH = "../maurer"; python scripts/python_figures.py    (PowerShell)
 """
 
 from pathlib import Path

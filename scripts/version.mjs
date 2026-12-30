@@ -45,7 +45,10 @@ export function readVersions(files, read) {
   const out = {};
   for (const entry of files) {
     const text = read(entry.file);
-    out[entry.file] = text === null ? null : (matcherFor(entry).exec(text)?.[2] ?? null);
+    // A file may be listed more than once, each entry finding a different number in it.
+    let label = entry.file;
+    for (let n = 2; label in out; n++) label = `${entry.file} (entry ${n})`;
+    out[label] = text === null ? null : (matcherFor(entry).exec(text)?.[2] ?? null);
   }
   return out;
 }
