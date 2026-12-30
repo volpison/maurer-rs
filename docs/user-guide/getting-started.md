@@ -1,6 +1,6 @@
 # Getting started
 
-This is the start of a Rust version of Maurer. What exists is a trial viewer: it shows a project in 3D and cannot change or save it. To draw a building, use the [Python version of Maurer](https://github.com/volpison/maurer).
+This is the start of a Rust version of Maurer. What exists is a trial viewer, built in two ways while we choose between them: it shows a project in 3D and cannot change or save it. To draw a building, use the [Python version of Maurer](https://github.com/volpison/maurer).
 
 ## Start the viewer
 
@@ -9,6 +9,8 @@ There is no download yet. In the project folder, with [Rust](https://rustup.rs/)
 ```
 cargo run --release -p eframe-spike -- samples/house.maurer
 ```
+
+Put `winit-spike` in place of `eframe-spike` to start the other build. Both work the same, except that the `winit-spike` controls can only be used with the mouse (and Ctrl+O).
 
 The first time takes a few minutes. Leave out the file name to start with an empty window.
 

@@ -17,7 +17,7 @@ Items 1, 4 and 5 need buttons and text on purpose: this is where the two options
 
 `crates/core` (model and reader), `crates/geom` (joints, openings, meshes, camera) and `crates/render` (draws a mesh with `glow`) are shared. `apps/eframe-spike` and `apps/winit-spike` hold only the window and interface. The losing app is removed.
 
-Option A uses `eframe` with its `glow` backend. Option B uses `winit` 0.30 (0.31 is still beta), `glutin`, `glutin-winit` and `glow`, with `tiny-skia` and a font crate for the interface.
+Option A uses `eframe` with its `glow` backend. Option B uses `winit` 0.30 (0.31 is still beta), `glutin`, `glutin-winit` and `glow`, with `tiny-skia` and `fontdue` for the interface.
 
 ## Steps, one pull request each
 
