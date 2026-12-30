@@ -14,10 +14,17 @@ A Cargo workspace. Rules that take data in and give data out stay apart from the
 | `crates/render/src/lib.rs` | Draws a mesh with `glow`, on OpenGL 2.1 or OpenGL ES 2.0 and newer |
 | `apps/eframe-spike/src/main.rs` | Opens the window, and explains when it cannot |
 | `apps/eframe-spike/src/app.rs` | The toolbar, 3D view and status line |
+| `apps/winit-spike/src/main.rs` | Starts the other build, and explains when it cannot |
+| `apps/winit-spike/src/window.rs` | The window and its OpenGL context, with `glutin` |
+| `apps/winit-spike/src/app.rs` | Mouse, keyboard and the order of drawing |
+| `apps/winit-spike/src/ui.rs` | Where the controls are and what is under the mouse; no drawing |
+| `apps/winit-spike/src/paint.rs` | Draws controls and text into a picture, with `tiny-skia` and `fontdue` |
+| `apps/winit-spike/src/overlay.rs` | Puts that picture over the window |
+| `apps/winit-spike/src/shown.rs` | The open project and the level shown |
 | `crates/core/tests/` | Tests of the reader, with files of older schemas |
 | `samples/` | Projects to open by hand and to compare with the Python program |
 
-The `winit` + `glow` build arrives with a later step of the [spike plan](spike-plan.md), and the losing build is then removed.
+There are two applications until the [spike](spike-plan.md) is decided; the losing one is then removed.
 
 The renderer draws inside an interface that uses the same graphics context. It must leave that context as it found it, above all by using its own vertex array wherever the driver has them.
 

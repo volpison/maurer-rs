@@ -68,6 +68,33 @@ impl Dialect {
     }
 }
 
+/// The first lines of a shader for this context, or why the context is too old.
+/// The source after them says IN, OUT and, for the pixel colour, COLOUR.
+pub fn shader_header(gl: &glow::Context, fragment: bool) -> Result<&'static str, String> {
+    let version = gl.version();
+    let (major, minor) = (version.major, version.minor);
+    match Dialect::of(version.is_embedded, major, minor) {
+        Some(dialect) => Ok(dialect.header(fragment)),
+        None => {
+            let es = if version.is_embedded { " ES" } else { "" };
+            Err(format!(
+                "OpenGL 2.1 or OpenGL ES 2.0 is needed, found OpenGL{es} {major}.{minor}"
+            ))
+        }
+    }
+}
+
+/// Whether vertex arrays exist. Old versions may offer them as an extension, and
+/// interface toolkits use them when they do; drawing without one of your own would
+/// then change theirs.
+pub fn has_vertex_arrays(gl: &glow::Context) -> bool {
+    // Both OpenGL and OpenGL ES have them from 3.0.
+    let extensions = gl.supported_extensions();
+    gl.version().major >= 3
+        || extensions.contains("GL_ARB_vertex_array_object")
+        || extensions.contains("GL_OES_vertex_array_object")
+}
+
 /// The OpenGL objects of the 3D view. Call [Renderer::destroy] before the context goes.
 pub struct Renderer {
     program: glow::Program,
@@ -82,14 +109,6 @@ pub struct Renderer {
 impl Renderer {
     /// The error text comes from the driver; it is for a log, not for the user.
     pub fn new(gl: &glow::Context) -> Result<Self, String> {
-        let version = gl.version();
-        let (major, minor) = (version.major, version.minor);
-        let Some(dialect) = Dialect::of(version.is_embedded, major, minor) else {
-            let es = if version.is_embedded { " ES" } else { "" };
-            return Err(format!(
-                "OpenGL 2.1 or OpenGL ES 2.0 is needed, found OpenGL{es} {major}.{minor}"
-            ));
-        };
         // SAFETY: plain OpenGL calls on a current context, with objects made here.
         unsafe {
             let program = gl.create_program()?;
@@ -98,7 +117,7 @@ impl Renderer {
                 (glow::FRAGMENT_SHADER, FRAGMENT),
             ] {
                 let shader = gl.create_shader(kind)?;
-                let head = dialect.header(kind == glow::FRAGMENT_SHADER);
+                let head = shader_header(gl, kind == glow::FRAGMENT_SHADER)?;
                 gl.shader_source(shader, &format!("{head}{source}"));
                 gl.compile_shader(shader);
                 if !gl.get_shader_compile_status(shader) {
@@ -113,13 +132,7 @@ impl Renderer {
             if !gl.get_program_link_status(program) {
                 return Err(gl.get_program_info_log(program));
             }
-            // Old versions may offer vertex arrays as an extension, and interface toolkits
-            // use them when they do. Without one of our own, drawing would change theirs.
-            let extensions = gl.supported_extensions();
-            let has_arrays = major >= 3
-                || extensions.contains("GL_ARB_vertex_array_object")
-                || extensions.contains("GL_OES_vertex_array_object");
-            let array = if has_arrays {
+            let array = if has_vertex_arrays(gl) {
                 Some(gl.create_vertex_array()?)
             } else {
                 None

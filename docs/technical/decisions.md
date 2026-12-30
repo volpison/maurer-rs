@@ -97,3 +97,9 @@ Left out: asking `eframe` for desktop OpenGL only.
 Decided: the window is asked for with 4x anti-aliasing, and once more without it if that fails.
 Why: `eframe` does not start when the graphics chip cannot give the number of samples asked for.
 Left out: never using anti-aliasing; edges look clearly better with it.
+
+## The winit build draws its interface into one picture (2026-12)
+
+Decided: controls and text are drawn on the processor with `tiny-skia` and `fontdue`, only when something changes, and laid over the 3D view as one texture. It uses the same Ubuntu Light font as `eframe`, from the `epaint_default_fonts` crate.
+Why: it is the least code for a few controls, and the same font keeps the size comparison fair.
+Left out: text shaping, keyboard focus on controls and a general widget system. If this build wins, they have to be written or chosen, and the font's licence must ship with the program.
