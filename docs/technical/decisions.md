@@ -103,3 +103,32 @@ Left out: never using anti-aliasing; edges look clearly better with it.
 Decided: controls and text are drawn on the processor with `tiny-skia` and `fontdue`, only when something changes, and laid over the 3D view as one texture. It uses the same Ubuntu Light font as `eframe`, from the `epaint_default_fonts` crate.
 Why: it is the least code for a few controls, and the same font keeps the size comparison fair.
 Left out: text shaping, keyboard focus on controls and a general widget system. If this build wins, they have to be written or chosen, and the font's licence must ship with the program.
+
+## The interface is built on winit and glow (2026-12)
+
+Decided: the viewer uses `winit`, `glutin` and `glow`, with its own small interface drawn by `tiny-skia` and `fontdue`. The `eframe` build is removed; it stays in the Git history.
+Why: the program is less than half the size, the bar set in the [spike plan](spike-plan.md), and its owner prefers it.
+
+| | `eframe` | `winit` + `glow` |
+|---|---|---|
+| Release size, Windows | 4.37 MB | 1.23 MB |
+| Release size, Linux | 5.8 MB | 2.6 MB |
+| Crates used | 143 | 99 |
+| Lines in the app, tests included, when first built | 362 | 1,322 |
+
+Both showed the driver message when started without a graphics driver, and both crashed with an access violation when the driver was switched off while they were open. Memory, start time and build time were not measured.
+
+What this costs: controls such as text boxes, tables, dialogs and charts have to be written or chosen one by one, and the controls have no keyboard access or screen reader support. The font's licence (Ubuntu Font Licence) must ship with the program once it is distributed.
+Left out: `eframe`. Revisit if the interface costs more to keep up than the size is worth.
+
+## What the eframe build leaves behind (2026-12)
+
+Decided: the minimum Rust version stays 1.95, now needed by the font crate `epaint_default_fonts`. The renderer keeps drawing on OpenGL ES, which the viewer falls back to. The entry about retrying without anti-aliasing no longer applies: the viewer picks from the configurations the driver offers.
+Why: the earlier entries gave `eframe` as the reason.
+Left out: an older font crate, to allow an older Rust.
+
+## No autosave yet, but required before editing (2026-12)
+
+Decided: the Rust version must save its work automatically before it can edit anything.
+Why: a driver that stops while the program is open ends it at once, and no message or cleanup can run.
+Left out: trying to survive the driver stopping. A context that reports driver resets may be tried later.

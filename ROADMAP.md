@@ -12,18 +12,18 @@ A Rust version of [Maurer](https://github.com/volpison/maurer), a small BIM prog
 
 ## Now
 
-The [spike](docs/technical/spike-plan.md): `eframe`, or `winit` + `glow`?
+The [spike](docs/technical/spike-plan.md) is finished: the interface is built on `winit` + `glow`.
 
 1. ✅ Read `.maurer` files
 2. ✅ Geometry: wall joints, openings, meshes and camera
 3. ✅ The `eframe` build
 4. ✅ The `winit` + `glow` build
-5. Measure, decide, remove the other build
+5. ✅ Measure, decide, remove the other build
 
 ## Next
 
-Planned after the spike's decision.
+Not chosen yet.
 
 ## Later
 
-Saving, editing, the plan view, rooms, shadows, the sun study and the heat estimate.
+Saving (with autosave, before anything can be edited), editing, the plan view, rooms, shadows, the sun study and the heat estimate.

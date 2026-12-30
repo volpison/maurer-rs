@@ -24,7 +24,7 @@ PYTHONPATH=../maurer python scripts/python_figures.py             # Linux, macOS
 $env:PYTHONPATH = "../maurer"; python scripts/python_figures.py    # PowerShell
 ```
 
-The window is checked by hand: the items in the [spike plan](spike-plan.md). On Linux, a missing driver feature can be imitated with Mesa variables, for example `MESA_GL_VERSION_OVERRIDE=1.4` to force OpenGL ES.
+The window is checked by hand: the items under "What both builds must do" in the [spike plan](spike-plan.md). On Linux, a missing driver feature can be imitated with Mesa variables, for example `MESA_GL_VERSION_OVERRIDE=1.4` to force OpenGL ES.
 
 ## What CI does
 

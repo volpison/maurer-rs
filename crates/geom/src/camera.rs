@@ -53,7 +53,7 @@ pub fn view_projection(target: DVec3, yaw: f64, pitch: f64, distance: f64, aspec
     lens * view
 }
 
-/// Where the camera is: it circles a target. Both builds of the viewer move it the same way.
+/// Where the camera is: it circles a target.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Orbit {
     pub target: DVec3,

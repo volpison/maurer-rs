@@ -1,6 +1,6 @@
 [package]
 name = "winit-spike"
-description = "Spike: the Maurer viewer with its own interface on winit and glow"
+description = "The Maurer viewer: its own interface on winit and glow"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

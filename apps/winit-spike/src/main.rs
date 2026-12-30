@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Nick Volpison (aka Nelson Volpiano Neto) and contributors
 // SPDX-License-Identifier: MIT
-//! Spike: the Maurer viewer with its own interface on winit and glow.
+//! The Maurer viewer, with its own interface on winit and glow.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
