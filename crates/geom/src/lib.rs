@@ -6,11 +6,13 @@
 mod camera;
 mod joints;
 mod plan;
+mod rooms;
 mod solids;
 
 pub use camera::{FIELD_OF_VIEW, Orbit, framing_distance, view_projection};
 pub use joints::outlines;
 pub use plan::{
-    Detail, Grid, NorthArrow, Plan, PlanView, Symbol, levels_in_order, north_arrow, plan,
+    Detail, Grid, NamedRoom, NorthArrow, Plan, PlanView, Symbol, levels_in_order, north_arrow, plan,
 };
+pub use rooms::{Room, find_rooms, names_in};
 pub use solids::{Vertex, project_mesh, slab_mesh, wall_mesh};

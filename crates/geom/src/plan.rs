@@ -9,6 +9,7 @@ use glam::DVec2;
 use maurer_core::model::{Level, Opening, OpeningKind, Point, Project, Wall};
 
 use crate::joints::outlines;
+use crate::rooms::{Room, find_rooms, names_in};
 use crate::solids::footprint;
 
 const START_SCALE: f64 = 50.0; // pixels per metre
@@ -189,9 +190,17 @@ fn symbol(wall: &Wall, opening: &Opening) -> Symbol {
     }
 }
 
+/// A room and the name it shows, if it was given one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NamedRoom {
+    pub room: Room,
+    pub name: Option<String>,
+}
+
 /// What the plan of one level shows.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Plan {
+    pub rooms: Vec<NamedRoom>,
     pub slabs: Vec<Vec<Point>>,
     /// The walls of the level below, to line walls up with.
     pub below: Vec<Vec<Point>>,
@@ -230,6 +239,15 @@ pub fn plan(project: &Project, level_id: i64) -> Plan {
             .map(|shape| shape.iter().map(|&p| Point::from(p)).collect::<Vec<_>>())
     };
     Plan {
+        rooms: find_rooms(&walls_of(level_id).collect::<Vec<_>>())
+            .into_iter()
+            .map(|room| NamedRoom {
+                name: names_in(project, level_id, &room)
+                    .first()
+                    .map(|name| name.name.clone()),
+                room,
+            })
+            .collect(),
         slabs: project
             .slabs
             .iter()

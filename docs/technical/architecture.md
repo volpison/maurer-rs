@@ -10,6 +10,7 @@ A Cargo workspace. Rules that take data in and give data out stay apart from the
 | `crates/geom/src/joints.rs` | The plan outline of each wall where walls meet |
 | `crates/geom/src/solids.rs` | Walls with their openings, and slabs, as triangles |
 | `crates/geom/src/camera.rs` | The orbit camera, and how dragging and the wheel move it |
+| `crates/geom/src/rooms.rs` | Finds the rooms that walls close off, and the names pinned in them |
 | `crates/geom/src/plan.rs` | The 2D plan: what a level shows, door and window symbols, pan, zoom, centring, grid and north arrow |
 | `scripts/python_figures.py`, `scripts/python_plan_figures.py` | Make the figures the geometry and the plan are checked against |
 | `crates/render/src/lib.rs` | Draws a mesh with `glow`, on OpenGL 2.1 or OpenGL ES 2.0 and newer |

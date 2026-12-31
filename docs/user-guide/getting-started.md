@@ -30,7 +30,9 @@ Three buttons choose what the window shows. Each has a key.
 - **Hide upper levels** (or H) makes the 3D view stop at the chosen level.
 - The arrow in the corner of the plan points to north, when the project has a location.
 
-The plan opens with the building in the middle. You cannot draw or select on it, and it does not show rooms yet.
+Each space that walls close off is a room. The plan shows its area, measured between the faces of the walls, and the name it was given in the Python program. In a small room only the name or the area may fit; zoom in to see both.
+
+The plan opens with the building in the middle. You cannot draw or select on it, or name rooms.
 
 The keys above, Ctrl+O, and Esc to close the level list are all that works from the keyboard; the rest needs the mouse.
 

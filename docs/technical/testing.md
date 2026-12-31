@@ -19,6 +19,8 @@ node scripts/check-headers.mjs                           # SPDX lines in source 
 
 `crates/geom/tests/parity.rs`: the camera, and the meshes of four files, must match the Python program. `crates/geom/tests/plan.rs`: what each level shows on the plan, and door and window symbols, zoom, grid and north arrow against the Python program.
 
+`crates/geom/tests/rooms.rs`: the room cases of the Python tests, and the same rooms as Python on the samples and on 120 random wall layouts.
+
 After the Python geometry, the plan or a sample changes, make the figures again with the Python repository beside this one:
 
 ```
