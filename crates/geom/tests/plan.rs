@@ -124,3 +124,12 @@ fn screen_and_plan_positions_go_both_ways() {
     assert_eq!(there, [160.0 + 13.0 + 125.0, 480.0 - 7.0 - 200.0]);
     matches(&view.to_plan(there), &[2.5, 4.0], "back");
 }
+
+#[test]
+fn minus_zero_is_the_same_elevation_as_zero() {
+    let mut project = sample("samples/house.maurer");
+    (project.levels[0].elevation, project.levels[1].elevation) = (0.0, -0.0);
+    // Equal elevations are ordered by ID, so level 1 is still the lower one.
+    assert!(plan(&project, 1).below.is_empty());
+    assert_eq!(plan(&project, 2).below, plan(&project, 1).walls);
+}

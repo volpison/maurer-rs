@@ -162,7 +162,11 @@ pub struct Plan {
 /// The level under this one; levels of equal elevation are ordered by ID.
 fn level_below(project: &Project, level_id: i64) -> Option<i64> {
     let mut levels: Vec<_> = project.levels.iter().collect();
-    levels.sort_by(|a, b| a.elevation.total_cmp(&b.elevation).then(a.id.cmp(&b.id)));
+    // Adding zero turns -0.0 into 0.0, which total_cmp would otherwise put first.
+    levels.sort_by(|a, b| {
+        let (low, high) = (a.elevation + 0.0, b.elevation + 0.0);
+        low.total_cmp(&high).then(a.id.cmp(&b.id))
+    });
     let here = levels.iter().position(|level| level.id == level_id)?;
     here.checked_sub(1).map(|under| levels[under].id)
 }
