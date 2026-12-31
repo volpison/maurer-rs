@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 use glow::HasContext;
-use maurer_geom::Orbit;
+use maurer_geom::{Orbit, PlanView};
 use maurer_render::Renderer;
 use tiny_skia::Pixmap;
 use winit::application::ApplicationHandler;
@@ -17,17 +17,22 @@ use winit::window::{Theme, WindowId};
 
 use crate::overlay::Overlay;
 use crate::paint::{Painter, Words};
+use crate::plan_paint::Drawing;
 use crate::shown::Shown;
-use crate::ui::{Contents, Layout, Target, layout, wrap};
+use crate::ui::{Contents, Layout, MODES, Mode, Target, layout, wrap};
 use crate::window::GlView;
 
 const NO_VIEW: &str = "The 3D view is not available because the graphics driver is not working.\n\n\
                        Restart the computer or update the graphics driver, then open Maurer again.";
-const EMPTY: &str = "Open a .maurer project to see it in 3D.";
+const EMPTY: &str = "Open a .maurer project to see it.";
 const OPEN: &str = "Open…";
-const LABEL: &str = "Show up to:";
+const MODE_NAMES: [&str; 3] = ["Plan", "3D", "Side by side"];
+const LABEL: &str = "Level:";
+const HIDE: &str = "Hide upper levels";
 /// Pixels moved by one notch of the wheel.
 const NOTCH: f32 = 40.0;
+/// The plan zooms by 120 units for one notch, as in the Python program.
+const PLAN_WHEEL: f32 = 120.0 / NOTCH;
 
 /// The error text is for a log, not for the user.
 pub fn run(file: Option<PathBuf>, created: &Cell<bool>) -> Result<(), String> {
@@ -42,13 +47,16 @@ pub fn run(file: Option<PathBuf>, created: &Cell<bool>) -> Result<(), String> {
         shown: None,
         problem: None,
         orbit: Orbit::default(),
+        mode: Mode::default(),
+        plan_view: PlanView::new(0.0, 0.0),
+        plan_size: None,
         frame_next: false,
         upload_next: false,
         list_open: false,
         scroll: 0,
         mouse: None,
         pressed: None,
-        dragging: false,
+        dragging: None,
         modifiers: ModifiersState::empty(),
         dirty: true,
     };
@@ -79,6 +87,10 @@ struct App<'a> {
     /// Why the last file could not be opened.
     problem: Option<String>,
     orbit: Orbit,
+    mode: Mode,
+    plan_view: PlanView,
+    /// The size the plan was last shown at; None until a new project is centred.
+    plan_size: Option<(f32, f32)>,
     /// Point the camera at the building once the size of the view is known.
     frame_next: bool,
     /// The mesh changed and the graphics card does not have it yet.
@@ -89,7 +101,8 @@ struct App<'a> {
     mouse: Option<(f32, f32)>,
     /// What the left button went down on. A click is press and release on the same.
     pressed: Option<Target>,
-    dragging: bool,
+    /// The space being turned or panned.
+    dragging: Option<Target>,
     modifiers: ModifiersState,
     /// The picture of the interface must be drawn again.
     dirty: bool,
@@ -104,6 +117,7 @@ impl App<'_> {
                 self.problem = None;
                 self.frame_next = true;
                 self.upload_next = true;
+                self.plan_size = None;
                 self.list_open = false;
                 self.scroll = 0;
             }
@@ -122,7 +136,7 @@ impl App<'_> {
         // The dialog swallows the releases of keys and buttons.
         self.modifiers = ModifiersState::empty();
         self.pressed = None;
-        self.dragging = false;
+        self.dragging = None;
         if let Some(path) = picked {
             self.open(&path);
         }
@@ -135,13 +149,9 @@ impl App<'_> {
     }
 
     fn choices(&self) -> (Vec<String>, usize) {
-        let Some(shown) = &self.shown else {
-            return (Vec::new(), 0);
-        };
-        let choices = shown.choices();
-        let chosen = choices.iter().position(|(top, _)| *top == shown.top);
-        let names = choices.into_iter().map(|(_, name)| name).collect();
-        (names, chosen.unwrap_or(0))
+        self.shown
+            .as_ref()
+            .map_or_else(Default::default, |shown| (shown.choices(), shown.chosen()))
     }
 
     /// Where everything is now, and the lines of the problem message.
@@ -160,12 +170,15 @@ impl App<'_> {
         let contents = Contents {
             width,
             height: size.height as f32 / scale,
+            mode: self.mode,
             open_text: self.painter.width(OPEN),
+            mode_texts: MODE_NAMES.map(|name| self.painter.width(name)),
             label_text: self.painter.width(LABEL),
             choice_text: choices
                 .iter()
                 .map(|name| self.painter.width(name))
                 .fold(0.0, f32::max),
+            hide_text: self.painter.width(HIDE),
             choices: choices.len(),
             list_open: self.list_open,
             scroll: self.scroll,
@@ -188,12 +201,12 @@ impl App<'_> {
             return;
         }
         self.pressed = target;
-        self.dragging = target == Some(Target::View);
+        self.dragging = target.filter(|&target| target == Target::View);
     }
 
     fn release(&mut self) {
         let pressed = self.pressed.take();
-        self.dragging = false;
+        self.dragging = None;
         if pressed.is_none() || pressed != self.under_mouse() {
             return;
         }
@@ -203,15 +216,29 @@ impl App<'_> {
             Some(Target::Choice(i)) => {
                 self.list_open = false;
                 if let Some(shown) = &mut self.shown
-                    && let Some((top, _)) = shown.choices().get(i)
-                    && *top != shown.top
+                    && shown.choose(i)
                 {
-                    shown.show_up_to(*top);
                     self.upload_next = true;
                 }
             }
+            Some(Target::Show(mode)) => self.mode = mode,
+            Some(Target::HideUpper) => self.toggle_upper(),
             _ => {}
         }
+    }
+
+    fn toggle_upper(&mut self) {
+        if let Some(shown) = &mut self.shown {
+            shown.toggle_upper();
+            self.upload_next = true;
+        }
+    }
+
+    /// The pointer, from the top left corner of the plan.
+    fn on_plan(&self) -> Option<[f64; 2]> {
+        let pane = self.layout().0.plan?;
+        let (x, y) = self.mouse?;
+        Some([f64::from(x - pane.x), f64::from(y - pane.y)])
     }
 
     /// Returns whether the interface changed, and not only the view.
@@ -225,6 +252,12 @@ impl App<'_> {
                 self.orbit.zoom(f64::from(pixels));
                 self.redraw_view();
                 false
+            }
+            Some(Target::Plan) => {
+                if let Some(pointer) = self.on_plan() {
+                    self.plan_view.zoom(pointer, f64::from(pixels * PLAN_WHEEL));
+                }
+                true // the plan is part of the interface picture
             }
             Some(Target::Choice(_) | Target::List) => {
                 let (layout, _) = self.layout();
@@ -240,35 +273,78 @@ impl App<'_> {
         }
     }
 
+    /// Centre a new project; after that keep what is in the middle of the plan there.
+    fn place_plan(&mut self, width: f32, height: f32) {
+        let Some(shown) = &self.shown else {
+            return;
+        };
+        if width <= 0.0 || height <= 0.0 {
+            return;
+        }
+        match self.plan_size.replace((width, height)) {
+            None => {
+                let (width, height) = (f64::from(width), f64::from(height));
+                self.plan_view = PlanView::centred(&shown.project, width, height);
+            }
+            Some((old_width, old_height)) => self.plan_view.pan([
+                f64::from(width - old_width) / 2.0,
+                f64::from(height - old_height) / 2.0,
+            ]),
+        }
+    }
+
     fn draw(&mut self) {
         let (layout, problem) = self.layout();
         let scale = self.scale();
         let (choices, chosen) = self.choices();
         let hover = self.under_mouse();
-        let Some(screen) = &mut self.screen else {
-            return;
-        };
-        let size = screen.view.window.inner_size();
+        let size = self
+            .screen
+            .as_ref()
+            .map(|screen| screen.view.window.inner_size())
+            .unwrap_or_default();
         // A minimised window has no size.
         if size.width == 0 || size.height == 0 {
             return;
         }
+        if let Some(pane) = layout.plan {
+            self.place_plan(pane.w, pane.h);
+        }
+        let Some(screen) = &mut self.screen else {
+            return;
+        };
         let gl = &screen.view.gl;
         if self.dirty {
             let status = self.shown.as_ref().map(Shown::status);
-            let message = match (&screen.renderer, &self.shown) {
-                (None, _) => Some(NO_VIEW),
-                (_, None) => Some(EMPTY),
+            let message = match (&screen.renderer, &self.shown, layout.view) {
+                (_, None, _) if screen.renderer.is_some() => Some((EMPTY, layout.body)),
+                (None, None, _) => Some((NO_VIEW, layout.body)),
+                (None, _, Some(view)) => Some((NO_VIEW, view)),
                 _ => None,
             };
+            let plan = layout
+                .plan
+                .zip(self.shown.as_ref())
+                .map(|(pane, shown)| Drawing {
+                    plan: &shown.plan,
+                    view: self.plan_view,
+                    site: shown.project.site.as_ref(),
+                    width: pane.w,
+                    height: pane.h,
+                });
             let words = Words {
                 open: OPEN,
+                modes: MODE_NAMES,
+                mode: self.mode,
                 label: LABEL,
+                hide: HIDE,
+                hidden: self.shown.as_ref().is_some_and(Shown::hides_upper),
                 choices: &choices,
                 chosen,
                 problem: &problem,
                 status: status.as_deref().unwrap_or("No project open"),
                 message,
+                plan,
             };
             let dark = screen.view.window.theme() != Some(Theme::Light);
             // A window larger than the card can hold gets a smaller, stretched picture.
@@ -290,9 +366,10 @@ impl App<'_> {
             gl.clear_color(41.0 / 255.0, 46.0 / 255.0, 54.0 / 255.0, 1.0);
             gl.clear(glow::COLOR_BUFFER_BIT);
         }
-        let view = layout.view;
-        if let Some(renderer) = &mut screen.renderer
+        if let Some(view) = layout.view
+            && let Some(renderer) = &mut screen.renderer
             && let Some(shown) = &self.shown
+            && view.w > 0.0
             && view.h > 0.0
         {
             let aspect = f64::from(view.w / view.h);
@@ -309,9 +386,9 @@ impl App<'_> {
             // SAFETY: as above.
             unsafe {
                 gl.viewport(
-                    0,
+                    (view.x * scale).round() as i32,
                     bottom.round() as i32,
-                    size.width as i32,
+                    (view.w * scale).round() as i32,
                     (view.h * scale).round() as i32,
                 );
             }
@@ -393,6 +470,15 @@ impl ApplicationHandler for App<'_> {
                         self.list_open = false;
                         self.ask_for_file();
                     }
+                    Key::Character(c) if !command && c.eq_ignore_ascii_case("h") => {
+                        self.toggle_upper();
+                    }
+                    Key::Character(c) if !command => {
+                        match ["1", "2", "3"].iter().position(|key| *key == c.as_str()) {
+                            Some(i) => self.mode = MODES[i],
+                            None => return,
+                        }
+                    }
                     Key::Named(NamedKey::Escape) => self.list_open = false,
                     _ => return,
                 }
@@ -402,13 +488,17 @@ impl ApplicationHandler for App<'_> {
                 let scale = self.scale();
                 let now = (position.x as f32 / scale, position.y as f32 / scale);
                 if let Some(last) = self.mouse.replace(now)
-                    && self.dragging
+                    && let Some(dragged) = self.dragging
                 {
-                    let (x, y) = (now.0 - last.0, now.1 - last.1);
-                    self.orbit.drag(f64::from(x), f64::from(y));
-                    // The controls change only when the pointer reaches or leaves one.
-                    if before == self.under_mouse() {
-                        return self.redraw_view();
+                    let (x, y) = (f64::from(now.0 - last.0), f64::from(now.1 - last.1));
+                    if dragged == Target::Plan {
+                        self.plan_view.pan([x, y]);
+                    } else {
+                        self.orbit.drag(x, y);
+                        // The controls change only when the pointer reaches or leaves one.
+                        if before == self.under_mouse() {
+                            return self.redraw_view();
+                        }
                     }
                 } else if before == self.under_mouse() {
                     return;
@@ -416,7 +506,7 @@ impl ApplicationHandler for App<'_> {
             }
             WindowEvent::CursorLeft { .. } => {
                 // While the button is held, the pointer may leave and come back.
-                if !self.dragging {
+                if self.dragging.is_none() {
                     self.mouse = None;
                 }
             }
@@ -428,6 +518,16 @@ impl ApplicationHandler for App<'_> {
                 ElementState::Pressed => self.press(),
                 ElementState::Released => self.release(),
             },
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Middle,
+                ..
+            } => {
+                let over_plan = self.under_mouse() == Some(Target::Plan);
+                self.dragging =
+                    (state == ElementState::Pressed && over_plan).then_some(Target::Plan);
+                return;
+            }
             WindowEvent::MouseWheel { delta, .. } => {
                 let pixels = match delta {
                     MouseScrollDelta::LineDelta(_, lines) => lines * NOTCH,
@@ -440,7 +540,7 @@ impl ApplicationHandler for App<'_> {
             WindowEvent::Focused(false) => {
                 self.list_open = false;
                 self.pressed = None;
-                self.dragging = false;
+                self.dragging = None;
             }
             _ => return,
         }

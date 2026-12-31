@@ -133,3 +133,54 @@ fn minus_zero_is_the_same_elevation_as_zero() {
     assert!(plan(&project, 1).below.is_empty());
     assert_eq!(plan(&project, 2).below, plan(&project, 1).walls);
 }
+
+/// The smallest and largest screen position of the walls.
+fn extent(view: &PlanView, project: &Project) -> (Point, Point) {
+    let ends = project.walls.iter().flat_map(|w| [w.start, w.end]);
+    ends.map(|p| view.to_screen(p)).fold(
+        ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]),
+        |(low, high), [x, y]| {
+            (
+                [low[0].min(x), low[1].min(y)],
+                [high[0].max(x), high[1].max(y)],
+            )
+        },
+    )
+}
+
+#[test]
+fn a_project_opens_centred_wherever_it_was_drawn() {
+    let mut project = sample("samples/house.maurer");
+    for wall in &mut project.walls {
+        for end in [&mut wall.start, &mut wall.end] {
+            *end = [end[0] + 500.0, end[1] - 300.0];
+        }
+    }
+    project.slabs.clear();
+    let view = PlanView::centred(&project, 800.0, 600.0);
+    assert_eq!(view.scale, 50.0);
+    let (low, high) = extent(&view, &project);
+    matches(
+        &[(low[0] + high[0]) / 2.0, (low[1] + high[1]) / 2.0],
+        &[400.0, 300.0],
+        "centre",
+    );
+}
+
+#[test]
+fn a_building_too_large_for_the_pane_is_zoomed_out_to_fit() {
+    let project = sample("samples/house.maurer");
+    let view = PlanView::centred(&project, 280.0, 600.0);
+    let (low, high) = extent(&view, &project);
+    assert!(view.scale < 50.0);
+    assert!(low[0] >= 39.0 && high[0] <= 241.0, "{low:?} {high:?}");
+}
+
+#[test]
+fn an_empty_project_keeps_the_usual_start() {
+    let mut project = sample("samples/house.maurer");
+    project.walls.clear();
+    project.slabs.clear();
+    let view = PlanView::centred(&project, 800.0, 600.0);
+    assert_eq!(view, PlanView::new(800.0, 600.0));
+}

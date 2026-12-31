@@ -34,7 +34,9 @@ impl GlView {
     pub fn new(event_loop: &ActiveEventLoop) -> Result<Self, String> {
         let attributes = Window::default_attributes()
             .with_title("Maurer")
-            .with_inner_size(LogicalSize::new(1000.0, 700.0));
+            .with_inner_size(LogicalSize::new(1000.0, 700.0))
+            // Narrower than this, the controls of the toolbar would not all be reachable.
+            .with_min_inner_size(LogicalSize::new(600.0, 300.0));
         let (window, config) = DisplayBuilder::new()
             .with_window_attributes(Some(attributes))
             .build(

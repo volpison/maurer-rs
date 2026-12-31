@@ -15,3 +15,10 @@ opt-level = "z"
 lto = true
 codegen-units = 1
 strip = true
+
+# The plan and the interface are drawn by the processor: built for size, panning stutters.
+[profile.release.package.tiny-skia]
+opt-level = 3
+
+[profile.release.package.tiny-skia-path]
+opt-level = 3

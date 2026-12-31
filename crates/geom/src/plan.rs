@@ -6,7 +6,7 @@
 //! pointing down.
 
 use glam::DVec2;
-use maurer_core::model::{Opening, OpeningKind, Point, Project, Wall};
+use maurer_core::model::{Level, Opening, OpeningKind, Point, Project, Wall};
 
 use crate::joints::outlines;
 use crate::solids::footprint;
@@ -14,6 +14,8 @@ use crate::solids::footprint;
 const START_SCALE: f64 = 50.0; // pixels per metre
 const MIN_SCALE: f64 = 5.0;
 const MAX_SCALE: f64 = 400.0;
+/// Space left around the building when it is fitted in the plan, in pixels.
+const MARGIN: f64 = 40.0;
 /// How much one unit of wheel movement zooms; a notch is 120 units.
 const WHEEL: f64 = 1.0015;
 /// A Bezier curve with its handles this long draws a quarter circle.
@@ -43,6 +45,34 @@ impl PlanView {
         Self {
             scale: START_SCALE,
             origin: [width * 0.2, height * 0.8],
+        }
+    }
+
+    /// The building in the middle, zoomed out if it would not fit at the usual scale.
+    /// All levels count, so that choosing another one does not move the plan.
+    pub fn centred(project: &Project, width: f64, height: f64) -> Self {
+        let corners = project
+            .walls
+            .iter()
+            .flat_map(|wall| [wall.start, wall.end])
+            .chain(project.slabs.iter().flat_map(|slab| slab.outline.clone()));
+        let (mut low, mut high) = (DVec2::INFINITY, DVec2::NEG_INFINITY);
+        for corner in corners.map(DVec2::from) {
+            (low, high) = (low.min(corner), high.max(corner));
+        }
+        if low.x > high.x {
+            return Self::new(width, height); // nothing to centre
+        }
+        let size = (high - low).max(DVec2::splat(1.0));
+        let room = DVec2::new(width, height) - DVec2::splat(2.0 * MARGIN);
+        let scale = (room / size).min_element().clamp(MIN_SCALE, START_SCALE);
+        let middle = (low + high) / 2.0;
+        Self {
+            scale,
+            origin: [
+                width / 2.0 - middle.x * scale,
+                height / 2.0 + middle.y * scale,
+            ],
         }
     }
 
@@ -159,14 +189,19 @@ pub struct Plan {
     pub openings: Vec<Symbol>,
 }
 
-/// The level under this one; levels of equal elevation are ordered by ID.
-fn level_below(project: &Project, level_id: i64) -> Option<i64> {
+/// From the lowest to the highest; levels of equal elevation are ordered by ID.
+pub fn levels_in_order(project: &Project) -> Vec<&Level> {
     let mut levels: Vec<_> = project.levels.iter().collect();
     // Adding zero turns -0.0 into 0.0, which total_cmp would otherwise put first.
     levels.sort_by(|a, b| {
         let (low, high) = (a.elevation + 0.0, b.elevation + 0.0);
         low.total_cmp(&high).then(a.id.cmp(&b.id))
     });
+    levels
+}
+
+fn level_below(project: &Project, level_id: i64) -> Option<i64> {
+    let levels = levels_in_order(project);
     let here = levels.iter().position(|level| level.id == level_id)?;
     here.checked_sub(1).map(|under| levels[under].id)
 }

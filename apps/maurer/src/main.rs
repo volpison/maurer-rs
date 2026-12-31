@@ -7,6 +7,7 @@
 mod app;
 mod overlay;
 mod paint;
+mod plan_paint;
 mod shown;
 mod ui;
 mod window;
