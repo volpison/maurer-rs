@@ -6,7 +6,9 @@ What changed for users, newest first. Format: [Keep a Changelog](https://keepach
 
 ### Added
 - Reading `.maurer` project files (schema 1 to 6).
-- A trial viewer that opens a project, shows it in 3D up to the level you choose, and lets you turn and zoom.
+- A trial viewer that opens a project and shows it as a floor plan, in 3D, or both side by side.
+- A plan of each level with doors, windows, floors, the level below and the north arrow, which you can move and zoom.
+- **Hide upper levels** to look inside the building in 3D.
 
 <!--
 When releasing: rename "Unreleased" to "[x.y.z] - YYYY-MM-DD", add a fresh Unreleased above it.

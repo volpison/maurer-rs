@@ -132,3 +132,9 @@ Left out: an older font crate, to allow an older Rust.
 Decided: the Rust version must save its work automatically before it can edit anything.
 Why: a driver that stops while the program is open ends it at once, and no message or cleanup can run.
 Left out: trying to survive the driver stopping. A context that reports driver resets may be tried later.
+
+## Three views, and a plan drawn by the processor (2026-12)
+
+Decided: the window shows the plan, the 3D view, or both side by side. The plan is drawn with `tiny-skia`, as the controls are. It opens with the building in the middle, zoomed out if it would not fit; the Python program opens with the point (0, 0) near the lower left.
+Why: the owner wants all three views, and a building drawn far from (0, 0) must not open off screen. `tiny-skia` is compiled for speed rather than size: on a 1920×1080 window on a Linux machine without a graphics card, a frame of the sample house took about 125 ms built for size, about 39 ms after copying the plan instead of blending it and drawing grid lines as rectangles, and 12 to 20 ms built for speed, for about 90 KB more.
+Left out: drawing the plan with `glow`, to try if panning stutters on a real computer. A movable divider.

@@ -21,26 +21,51 @@ impl Rect {
     }
 }
 
+/// The widest the level button gets.
+const LONGEST_LEVELS: f32 = 220.0;
+
+/// What the space between the toolbar and the status bar shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Mode {
+    Plan,
+    Model,
+    #[default]
+    Both,
+}
+
+pub const MODES: [Mode; 3] = [Mode::Plan, Mode::Model, Mode::Both];
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Target {
     Open,
+    /// The button of one of the views.
+    Show(Mode),
     Levels,
+    HideUpper,
     /// A line of the open level list.
     Choice(usize),
     /// The level list, but no line of it.
     List,
+    Plan,
     View,
 }
 
 #[derive(Debug, PartialEq)]
 pub struct Layout {
     pub open: Rect,
-    /// Where the words "Show up to:" start.
+    /// The view buttons, in the order of [MODES].
+    pub modes: [Rect; 3],
+    /// Where the word "Level:" starts.
     pub label: f32,
     pub levels: Option<Rect>,
+    pub hide_upper: Option<Rect>,
     /// The open level list and the first choice shown in it.
     pub list: Option<(Rect, usize)>,
-    pub view: Rect,
+    /// Everything between the toolbar and the status bar.
+    pub body: Rect,
+    pub plan: Option<Rect>,
+    /// The 3D view.
+    pub view: Option<Rect>,
     pub status: Rect,
 }
 
@@ -48,10 +73,14 @@ pub struct Layout {
 pub struct Contents {
     pub width: f32,
     pub height: f32,
-    /// Widths of the texts "Open…", "Show up to:" and the longest level choice.
+    pub mode: Mode,
+    /// Widths of the texts "Open…", of each view button, "Level:", the longest
+    /// level choice and "Hide upper levels".
     pub open_text: f32,
+    pub mode_texts: [f32; 3],
     pub label_text: f32,
     pub choice_text: f32,
+    pub hide_text: f32,
     /// How many level choices there are; none while no project is open.
     pub choices: usize,
     pub list_open: bool,
@@ -69,13 +98,21 @@ pub fn layout(c: &Contents) -> Layout {
         h: ITEM,
     };
     let open = row(8.0, c.open_text + 16.0);
-    let label = open.x + open.w + 8.0;
-    let levels = (c.choices > 0).then(|| {
-        row(
-            label + c.label_text + 8.0,
-            (c.choice_text + 32.0).max(100.0),
-        )
+    let mut next = open.x + open.w + 16.0;
+    let modes = c.mode_texts.map(|text| {
+        let button = row(next, text + 16.0);
+        next += button.w + 2.0;
+        button
     });
+    let label = next + 14.0;
+    // A long level name is cut short, to leave room for the button after it.
+    let wanted = (c.choice_text + 32.0).max(100.0);
+    let levels = (c.choices > 0).then(|| {
+        let x = label + c.label_text + 8.0;
+        let room = c.width - x - (c.hide_text + 16.0) - 16.0;
+        row(x, wanted.min(room.clamp(60.0, LONGEST_LEVELS)))
+    });
+    let hide_upper = levels.map(|levels| row(levels.x + levels.w + 8.0, c.hide_text + 16.0));
     let status_height = LINE * c.status_lines as f32 + 4.0;
     let status = Rect {
         x: 0.0,
@@ -83,28 +120,47 @@ pub fn layout(c: &Contents) -> Layout {
         w: c.width,
         h: status_height,
     };
-    let view = Rect {
+    let body = Rect {
         x: 0.0,
         y: TOOLBAR,
         w: c.width,
         h: status.y - TOOLBAR,
     };
-    let list_fits = c.list_open && view.h >= ITEM;
+    // Side by side: the plan on the left, a line of one pixel, the 3D view.
+    let half = (c.width / 2.0).floor();
+    let (plan, view) = match c.mode {
+        Mode::Plan => (Some(body), None),
+        Mode::Model => (None, Some(body)),
+        Mode::Both => (
+            Some(Rect { w: half, ..body }),
+            Some(Rect {
+                x: half + 1.0,
+                w: c.width - half - 1.0,
+                ..body
+            }),
+        ),
+    };
+    let list_fits = c.list_open && body.h >= ITEM;
     let list = levels.filter(|_| list_fits).map(|button| {
-        let fitting = ((view.h / ITEM) as usize).min(c.choices);
+        let fitting = ((body.h / ITEM) as usize).min(c.choices);
         let list = Rect {
             x: button.x,
             y: TOOLBAR,
-            w: button.w,
+            // The names in the list may use the room to the right of the button.
+            w: wanted.min(c.width - button.x).max(button.w),
             h: ITEM * fitting as f32,
         };
         (list, c.scroll.min(c.choices - fitting))
     });
     Layout {
         open,
+        modes,
         label,
         levels,
+        hide_upper,
         list,
+        body,
+        plan,
         view,
         status,
     }
@@ -123,11 +179,18 @@ impl Layout {
                 Target::List
             });
         }
+        let over = |rect: Option<Rect>| rect.is_some_and(|rect| rect.contains(x, y));
         if self.open.contains(x, y) {
             Some(Target::Open)
-        } else if self.levels.is_some_and(|levels| levels.contains(x, y)) {
+        } else if let Some(i) = self.modes.iter().position(|button| button.contains(x, y)) {
+            Some(Target::Show(MODES[i]))
+        } else if over(self.levels) {
             Some(Target::Levels)
-        } else if self.view.contains(x, y) {
+        } else if over(self.hide_upper) {
+            Some(Target::HideUpper)
+        } else if over(self.plan) {
+            Some(Target::Plan)
+        } else if over(self.view) {
             Some(Target::View)
         } else {
             None
@@ -166,9 +229,12 @@ mod tests {
         Contents {
             width: 1000.0,
             height: 700.0,
+            mode: Mode::Both,
             open_text: 40.0,
-            label_text: 70.0,
+            mode_texts: [25.0, 18.0, 75.0],
+            label_text: 40.0,
             choice_text: 80.0,
+            hide_text: 110.0,
             choices: 3,
             list_open: false,
             scroll: 0,
@@ -182,8 +248,38 @@ mod tests {
         assert_eq!(layout.target(20.0, 14.0), Some(Target::Open));
         let levels = layout.levels.unwrap();
         assert_eq!(layout.target(levels.x + 1.0, 14.0), Some(Target::Levels));
-        assert_eq!(layout.target(500.0, 300.0), Some(Target::View));
+        let hide = layout.hide_upper.unwrap();
+        assert_eq!(layout.target(hide.x + 1.0, 14.0), Some(Target::HideUpper));
+        let both = layout.modes[2];
+        let found = layout.target(both.x + 1.0, 14.0);
+        assert_eq!(found, Some(Target::Show(Mode::Both)));
+        assert_eq!(layout.target(200.0, 300.0), Some(Target::Plan));
+        assert_eq!(layout.target(800.0, 300.0), Some(Target::View));
         assert_eq!(layout.target(500.0, 690.0), None);
+    }
+
+    #[test]
+    fn a_long_level_name_leaves_the_buttons_in_the_window() {
+        let mut contents = contents();
+        contents.width = 600.0;
+        contents.choice_text = 900.0;
+        contents.list_open = true;
+        let layout = layout(&contents);
+        let hide = layout.hide_upper.unwrap();
+        assert!(hide.x + hide.w <= 600.0, "{hide:?}");
+        let (list, _) = layout.list.unwrap();
+        assert!(list.x + list.w <= 600.0, "{list:?}");
+    }
+
+    #[test]
+    fn one_view_takes_the_whole_window() {
+        let mut contents = contents();
+        contents.mode = Mode::Plan;
+        let plan = layout(&contents);
+        assert_eq!((plan.plan, plan.view), (Some(plan.body), None));
+        contents.mode = Mode::Model;
+        let model = layout(&contents);
+        assert_eq!((model.plan, model.view), (None, Some(model.body)));
     }
 
     #[test]

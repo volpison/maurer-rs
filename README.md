@@ -2,7 +2,7 @@
 
 A small BIM (building information modelling) program, being rewritten in Rust. The working program is the Python one, [Maurer](https://github.com/volpison/maurer).
 
-**Not ready for daily use.** A trial viewer opens a `.maurer` project and shows it in 3D.
+**Not ready for daily use.** A trial viewer opens a `.maurer` project and shows it as a floor plan and in 3D.
 
 ## For developers
 

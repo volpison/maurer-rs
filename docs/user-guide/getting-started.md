@@ -1,6 +1,6 @@
 # Getting started
 
-This is the start of a Rust version of Maurer. What exists is a trial viewer: it shows a project in 3D and cannot change or save it. To draw a building, use the [Python version of Maurer](https://github.com/volpison/maurer).
+This is the start of a Rust version of Maurer. What exists is a trial viewer: it shows a project as a plan and in 3D, and cannot change or save it. To draw a building, use the [Python version of Maurer](https://github.com/volpison/maurer).
 
 ## Start the viewer
 
@@ -14,13 +14,27 @@ The first time takes a few minutes. Leave out the file name to start with an emp
 
 ## Look at a building
 
-- **Open…** (or Ctrl+O) chooses a `.maurer` project.
-- Drag with the left mouse button to turn the building; use the mouse wheel to zoom.
-- **Show up to:** hides the levels above the one you choose.
+**Open…** (or Ctrl+O) chooses a `.maurer` project.
 
-Apart from Ctrl+O, and Esc to close the level list, the controls work with the mouse only.
+Three buttons choose what the window shows. Each has a key.
 
-The line at the bottom says how many walls are shown.
+| Button | Key | What you see |
+|---|---|---|
+| **Plan** | 1 | The floor plan of one level |
+| **3D** | 2 | The building in 3D |
+| **Side by side** | 3 | The plan on the left, 3D on the right. Maurer starts like this |
+
+- On the plan, drag with the middle mouse button to move and use the wheel to zoom about the pointer.
+- In 3D, drag with the left mouse button to turn the building and use the wheel to zoom.
+- **Level:** chooses the level on the plan. The walls of the level below are shown in faint dashes.
+- **Hide upper levels** (or H) makes the 3D view stop at the chosen level.
+- The arrow in the corner of the plan points to north, when the project has a location.
+
+The plan opens with the building in the middle. You cannot draw or select on it, and it does not show rooms yet.
+
+The keys above, Ctrl+O, and Esc to close the level list are all that works from the keyboard; the rest needs the mouse.
+
+The line at the bottom says how many walls are shown in 3D.
 
 ## If something goes wrong
 

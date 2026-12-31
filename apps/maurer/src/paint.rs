@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use fontdue::{Font, FontSettings, Metrics};
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, PremultipliedColorU8, Transform};
 
-use crate::ui::{ITEM, LINE, Layout, Rect, TOOLBAR, Target};
+use crate::plan_paint::{self, Drawing};
+use crate::ui::{ITEM, LINE, Layout, MODES, Mode, Rect, TOOLBAR, Target};
 
 const TEXT: f32 = 14.0;
 const MESSAGE: f32 = 16.0;
@@ -15,15 +16,22 @@ const MESSAGE: f32 = 16.0;
 /// What is written on the controls.
 pub struct Words<'a> {
     pub open: &'a str,
+    /// The names of the views, in the order of [MODES].
+    pub modes: [&'a str; 3],
+    pub mode: Mode,
     pub label: &'a str,
+    pub hide: &'a str,
+    pub hidden: bool,
     /// The level choices; empty while no project is open.
     pub choices: &'a [String],
     pub chosen: usize,
     /// Why the last file could not be opened.
     pub problem: &'a [String],
     pub status: &'a str,
-    /// Text in the middle of the view.
-    pub message: Option<&'a str>,
+    /// Text in the middle of a space.
+    pub message: Option<(&'a str, Rect)>,
+    /// The plan, when it is on screen.
+    pub plan: Option<Drawing<'a>>,
 }
 
 struct Theme {
@@ -75,6 +83,16 @@ impl Painter {
         self.width_at(text, TEXT)
     }
 
+    /// The text, ending in "…" if all of it would not fit.
+    fn shortened(&self, text: &str, width: f32) -> String {
+        if self.width(text) <= width {
+            return text.to_owned();
+        }
+        let mut short = text.to_owned();
+        while short.pop().is_some() && self.width(&short) + self.width("…") > width {}
+        short + "…"
+    }
+
     pub fn message_width(&self, text: &str) -> f32 {
         self.width_at(text, MESSAGE)
     }
@@ -98,6 +116,20 @@ impl Painter {
     ) {
         let theme = if dark { &DARK } else { &LIGHT };
         picture.fill(Color::TRANSPARENT);
+        if let (Some(pane), Some(drawing)) = (layout.plan, &words.plan)
+            && let Some(plan) = plan_paint::draw(self, scale, drawing)
+        {
+            let (x, y) = ((pane.x * scale).round(), (pane.y * scale).round());
+            copy(picture, &plan, (x as usize, y as usize));
+            if let Some(view) = layout.view {
+                let line = Rect {
+                    x: view.x - 1.0,
+                    w: 1.0,
+                    ..view
+                };
+                fill(picture, scale, line, theme.control);
+            }
+        }
         let width = layout.status.w;
         let toolbar = Rect {
             x: 0.0,
@@ -124,6 +156,24 @@ impl Painter {
             words.open,
             theme.text,
         );
+        for ((button, name), mode) in layout.modes.into_iter().zip(words.modes).zip(MODES) {
+            let mut colours = (control(Target::Show(mode)), theme.text);
+            if words.mode == mode {
+                colours = (theme.selected, theme.selected_text);
+            }
+            fill(picture, scale, button, colours.0);
+            let at = (button.x + 8.0, middle(button));
+            self.text(picture, scale, at, name, colours.1);
+        }
+        if let Some(button) = layout.hide_upper {
+            let mut colours = (control(Target::HideUpper), theme.text);
+            if words.hidden {
+                colours = (theme.selected, theme.selected_text);
+            }
+            fill(picture, scale, button, colours.0);
+            let at = (button.x + 8.0, middle(button));
+            self.text(picture, scale, at, words.hide, colours.1);
+        }
         if let Some(levels) = layout.levels {
             self.text(
                 picture,
@@ -135,7 +185,9 @@ impl Painter {
             fill(picture, scale, levels, control(Target::Levels));
             if let Some(chosen) = words.choices.get(words.chosen) {
                 let at = (levels.x + 8.0, middle(levels));
-                self.text(picture, scale, at, chosen, theme.text);
+                // 24 pixels are for the margin and the arrow.
+                let chosen = self.shortened(chosen, levels.w - 30.0);
+                self.text(picture, scale, at, &chosen, theme.text);
             }
             arrow(picture, scale, levels, theme.text);
         }
@@ -147,8 +199,7 @@ impl Painter {
         }
         self.text(picture, scale, (8.0, y), words.status, theme.text);
 
-        if let Some(message) = words.message {
-            let view = layout.view;
+        if let Some((message, view)) = words.message {
             let lines = crate::ui::wrap(message, view.w * 0.8, |s| self.message_width(s));
             // Centred; in a view too low for all of it, the beginning is what shows.
             let centred = view.y + view.h / 2.0 - LINE * (lines.len() as f32 - 1.0) / 2.0;
@@ -183,12 +234,13 @@ impl Painter {
                     fill(picture, scale, row, theme.hover);
                 }
                 let at = (row.x + 8.0, middle(row));
-                self.text(picture, scale, at, choice, colour);
+                let choice = self.shortened(choice, row.w - 16.0);
+                self.text(picture, scale, at, &choice, colour);
             }
         }
     }
 
-    fn text(
+    pub(crate) fn text(
         &mut self,
         picture: &mut Pixmap,
         scale: f32,
@@ -258,6 +310,17 @@ fn blend(picture: &mut Pixmap, at: (i32, i32), width: usize, coverage: &[u8], co
                 *pixel = mixed;
             }
         }
+    }
+}
+
+/// Put an opaque picture onto another, row by row: much quicker than blending it.
+fn copy(onto: &mut Pixmap, from: &Pixmap, (x, y): (usize, usize)) {
+    let (width, from_width) = (onto.width() as usize, from.width() as usize);
+    let length = from_width.min(width.saturating_sub(x)) * 4;
+    let rows = from.data().chunks_exact(from_width * 4);
+    let target = onto.data_mut().chunks_exact_mut(width * 4).skip(y);
+    for (from, onto) in rows.zip(target) {
+        onto[x * 4..x * 4 + length].copy_from_slice(&from[..length]);
     }
 }
 
