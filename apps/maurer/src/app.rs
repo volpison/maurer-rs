@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 use glow::HasContext;
-use maurer_geom::{Orbit, PlanView};
+use maurer_geom::{Orbit, PlanView, project_mesh};
 use maurer_render::Renderer;
 use tiny_skia::Pixmap;
 use winit::application::ApplicationHandler;
@@ -101,8 +101,8 @@ struct App<'a> {
     mouse: Option<(f32, f32)>,
     /// What the left button went down on. A click is press and release on the same.
     pressed: Option<Target>,
-    /// The space being turned or panned.
-    dragging: Option<Target>,
+    /// The space being turned or panned, and the button that started it.
+    dragging: Option<(MouseButton, Target)>,
     modifiers: ModifiersState,
     /// The picture of the interface must be drawn again.
     dirty: bool,
@@ -201,12 +201,14 @@ impl App<'_> {
             return;
         }
         self.pressed = target;
-        self.dragging = target.filter(|&target| target == Target::View);
+        if target == Some(Target::View) && self.dragging.is_none() {
+            self.dragging = Some((MouseButton::Left, Target::View));
+        }
     }
 
     fn release(&mut self) {
         let pressed = self.pressed.take();
-        self.dragging = None;
+        self.end_drag(MouseButton::Left);
         if pressed.is_none() || pressed != self.under_mouse() {
             return;
         }
@@ -225,6 +227,11 @@ impl App<'_> {
             Some(Target::HideUpper) => self.toggle_upper(),
             _ => {}
         }
+    }
+
+    /// Releasing one button leaves a drag made with another one going.
+    fn end_drag(&mut self, button: MouseButton) {
+        self.dragging = self.dragging.filter(|&(by, _)| by != button);
     }
 
     fn toggle_upper(&mut self) {
@@ -254,6 +261,10 @@ impl App<'_> {
                 false
             }
             Some(Target::Plan) => {
+                // The view or the window may have changed since the last draw.
+                if let Some(pane) = self.layout().0.plan {
+                    self.place_plan(pane.w, pane.h);
+                }
                 if let Some(pointer) = self.on_plan() {
                     self.plan_view.zoom(pointer, f64::from(pixels * PLAN_WHEEL));
                 }
@@ -374,7 +385,9 @@ impl App<'_> {
         {
             let aspect = f64::from(view.w / view.h);
             if self.frame_next {
-                self.orbit.frame(&shown.mesh, aspect);
+                // All of the building, even if upper levels are hidden by now.
+                self.orbit
+                    .frame(&project_mesh(&shown.project, None), aspect);
                 self.frame_next = false;
             }
             if self.upload_next {
@@ -488,7 +501,7 @@ impl ApplicationHandler for App<'_> {
                 let scale = self.scale();
                 let now = (position.x as f32 / scale, position.y as f32 / scale);
                 if let Some(last) = self.mouse.replace(now)
-                    && let Some(dragged) = self.dragging
+                    && let Some((_, dragged)) = self.dragging
                 {
                     let (x, y) = (f64::from(now.0 - last.0), f64::from(now.1 - last.1));
                     if dragged == Target::Plan {
@@ -523,9 +536,11 @@ impl ApplicationHandler for App<'_> {
                 button: MouseButton::Middle,
                 ..
             } => {
-                let over_plan = self.under_mouse() == Some(Target::Plan);
-                self.dragging =
-                    (state == ElementState::Pressed && over_plan).then_some(Target::Plan);
+                if state == ElementState::Released {
+                    self.end_drag(MouseButton::Middle);
+                } else if self.dragging.is_none() && self.under_mouse() == Some(Target::Plan) {
+                    self.dragging = Some((MouseButton::Middle, Target::Plan));
+                }
                 return;
             }
             WindowEvent::MouseWheel { delta, .. } => {

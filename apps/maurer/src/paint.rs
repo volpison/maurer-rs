@@ -83,6 +83,16 @@ impl Painter {
         self.width_at(text, TEXT)
     }
 
+    /// The text, ending in "…" if all of it would not fit.
+    fn shortened(&self, text: &str, width: f32) -> String {
+        if self.width(text) <= width {
+            return text.to_owned();
+        }
+        let mut short = text.to_owned();
+        while short.pop().is_some() && self.width(&short) + self.width("…") > width {}
+        short + "…"
+    }
+
     pub fn message_width(&self, text: &str) -> f32 {
         self.width_at(text, MESSAGE)
     }
@@ -175,7 +185,9 @@ impl Painter {
             fill(picture, scale, levels, control(Target::Levels));
             if let Some(chosen) = words.choices.get(words.chosen) {
                 let at = (levels.x + 8.0, middle(levels));
-                self.text(picture, scale, at, chosen, theme.text);
+                // 24 pixels are for the margin and the arrow.
+                let chosen = self.shortened(chosen, levels.w - 30.0);
+                self.text(picture, scale, at, &chosen, theme.text);
             }
             arrow(picture, scale, levels, theme.text);
         }
@@ -222,7 +234,8 @@ impl Painter {
                     fill(picture, scale, row, theme.hover);
                 }
                 let at = (row.x + 8.0, middle(row));
-                self.text(picture, scale, at, choice, colour);
+                let choice = self.shortened(choice, row.w - 16.0);
+                self.text(picture, scale, at, &choice, colour);
             }
         }
     }

@@ -21,6 +21,9 @@ impl Rect {
     }
 }
 
+/// The widest the level button gets.
+const LONGEST_LEVELS: f32 = 220.0;
+
 /// What the space between the toolbar and the status bar shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Mode {
@@ -102,11 +105,12 @@ pub fn layout(c: &Contents) -> Layout {
         button
     });
     let label = next + 14.0;
+    // A long level name is cut short, to leave room for the button after it.
+    let wanted = (c.choice_text + 32.0).max(100.0);
     let levels = (c.choices > 0).then(|| {
-        row(
-            label + c.label_text + 8.0,
-            (c.choice_text + 32.0).max(100.0),
-        )
+        let x = label + c.label_text + 8.0;
+        let room = c.width - x - (c.hide_text + 16.0) - 16.0;
+        row(x, wanted.min(room.clamp(60.0, LONGEST_LEVELS)))
     });
     let hide_upper = levels.map(|levels| row(levels.x + levels.w + 8.0, c.hide_text + 16.0));
     let status_height = LINE * c.status_lines as f32 + 4.0;
@@ -142,7 +146,8 @@ pub fn layout(c: &Contents) -> Layout {
         let list = Rect {
             x: button.x,
             y: TOOLBAR,
-            w: button.w,
+            // The names in the list may use the room to the right of the button.
+            w: wanted.min(c.width - button.x).max(button.w),
             h: ITEM * fitting as f32,
         };
         (list, c.scroll.min(c.choices - fitting))
@@ -251,6 +256,19 @@ mod tests {
         assert_eq!(layout.target(200.0, 300.0), Some(Target::Plan));
         assert_eq!(layout.target(800.0, 300.0), Some(Target::View));
         assert_eq!(layout.target(500.0, 690.0), None);
+    }
+
+    #[test]
+    fn a_long_level_name_leaves_the_buttons_in_the_window() {
+        let mut contents = contents();
+        contents.width = 600.0;
+        contents.choice_text = 900.0;
+        contents.list_open = true;
+        let layout = layout(&contents);
+        let hide = layout.hide_upper.unwrap();
+        assert!(hide.x + hide.w <= 600.0, "{hide:?}");
+        let (list, _) = layout.list.unwrap();
+        assert!(list.x + list.w <= 600.0, "{list:?}");
     }
 
     #[test]

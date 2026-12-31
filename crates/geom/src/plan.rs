@@ -14,6 +14,8 @@ use crate::solids::footprint;
 const START_SCALE: f64 = 50.0; // pixels per metre
 const MIN_SCALE: f64 = 5.0;
 const MAX_SCALE: f64 = 400.0;
+/// The grid lines are never closer than this, in pixels.
+const MIN_SPACING: f64 = 20.0;
 /// Space left around the building when it is fitted in the plan, in pixels.
 const MARGIN: f64 = 40.0;
 /// How much one unit of wheel movement zooms; a notch is 120 units.
@@ -28,6 +30,8 @@ pub struct PlanView {
     pub scale: f64,
     /// Screen position of plan (0, 0).
     pub origin: Point,
+    /// How far out the wheel can zoom: further for a building that needs it to fit.
+    min_scale: f64,
 }
 
 /// The screen positions of the grid lines.
@@ -45,6 +49,7 @@ impl PlanView {
         Self {
             scale: START_SCALE,
             origin: [width * 0.2, height * 0.8],
+            min_scale: MIN_SCALE,
         }
     }
 
@@ -65,7 +70,7 @@ impl PlanView {
         }
         let size = (high - low).max(DVec2::splat(1.0));
         let room = DVec2::new(width, height) - DVec2::splat(2.0 * MARGIN);
-        let scale = (room / size).min_element().clamp(MIN_SCALE, START_SCALE);
+        let scale = (room.max(DVec2::ONE) / size).min_element().min(START_SCALE);
         let middle = (low + high) / 2.0;
         Self {
             scale,
@@ -73,6 +78,7 @@ impl PlanView {
                 width / 2.0 - middle.x * scale,
                 height / 2.0 + middle.y * scale,
             ],
+            min_scale: scale.min(MIN_SCALE),
         }
     }
 
@@ -98,14 +104,18 @@ impl PlanView {
     /// Zoom by a wheel movement, keeping what is under the pointer in place.
     pub fn zoom(&mut self, pointer: Point, wheel: f64) {
         let before = self.to_plan(pointer);
-        self.scale = (self.scale * WHEEL.powf(wheel)).clamp(MIN_SCALE, MAX_SCALE);
+        self.scale = (self.scale * WHEEL.powf(wheel)).clamp(self.min_scale, MAX_SCALE);
         let after = self.to_screen(before);
         self.pan([pointer[0] - after[0], pointer[1] - after[1]]);
     }
 
-    /// Lines every metre, or every 5 m when zoomed far out.
+    /// Lines every metre, or every 5 m when zoomed far out; further out than the
+    /// wheel usually goes, every 50 m, 500 m and so on.
     pub fn grid(&self, width: f64, height: f64) -> Grid {
-        let step = if self.scale >= 12.0 { 1.0 } else { 5.0 };
+        let mut step = if self.scale >= 12.0 { 1.0 } else { 5.0 };
+        while step * self.scale < MIN_SPACING {
+            step *= 10.0;
+        }
         let [left, top] = self.to_plan([0.0, 0.0]);
         let [right, bottom] = self.to_plan([width, height]);
         let lines = |from: f64, to: f64| {

@@ -184,3 +184,17 @@ fn an_empty_project_keeps_the_usual_start() {
     let view = PlanView::centred(&project, 800.0, 600.0);
     assert_eq!(view, PlanView::new(800.0, 600.0));
 }
+
+#[test]
+fn a_very_large_building_fits_and_the_wheel_can_return_to_it() {
+    let mut project = sample("samples/house.maurer");
+    project.walls[0].end = [1000.0, 0.0];
+    let mut view = PlanView::centred(&project, 300.0, 600.0);
+    let (low, high) = extent(&view, &project);
+    assert!(low[0] >= 39.0 && high[0] <= 261.0, "{low:?} {high:?}");
+    let fitted = view.scale;
+    assert!(view.grid(300.0, 600.0).xs.len() <= 16);
+    view.zoom([150.0, 300.0], 3000.0);
+    view.zoom([150.0, 300.0], -9000.0);
+    assert_eq!(view.scale, fitted);
+}
