@@ -11,7 +11,7 @@ use crate::joints::{clip, outlines};
 pub type Vertex = [f64; 6];
 
 /// The four plan corners of a wall, counter-clockwise.
-fn footprint(wall: &Wall) -> [DVec2; 4] {
+pub(crate) fn footprint(wall: &Wall) -> [DVec2; 4] {
     let (start, end) = (DVec2::from(wall.start), DVec2::from(wall.end));
     let side = (end - start).normalize().perp() * wall.thickness / 2.0;
     [start - side, end - side, end + side, start + side]

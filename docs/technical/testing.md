@@ -17,11 +17,15 @@ node scripts/check-headers.mjs                           # SPDX lines in source 
 
 `crates/geom/tests/joints.rs`: walls that meet do not overlap, corners are filled, short and thick walls keep a proper shape.
 
-`crates/geom/tests/parity.rs`: the camera, and the meshes of four files, must match the Python program. After the Python geometry or a sample changes, make the figures again with the Python repository beside this one:
+`crates/geom/tests/parity.rs`: the camera, and the meshes of four files, must match the Python program. `crates/geom/tests/plan.rs`: what each level shows on the plan, and door and window symbols, zoom, grid and north arrow against the Python program.
+
+After the Python geometry, the plan or a sample changes, make the figures again with the Python repository beside this one:
 
 ```
 PYTHONPATH=../maurer python scripts/python_figures.py             # Linux, macOS, Git Bash
+PYTHONPATH=../maurer python scripts/python_plan_figures.py
 $env:PYTHONPATH = "../maurer"; python scripts/python_figures.py    # PowerShell
+$env:PYTHONPATH = "../maurer"; python scripts/python_plan_figures.py
 ```
 
 The window is checked by hand: the items under "What both builds must do" in the [spike plan](spike-plan.md). On Linux, a missing driver feature can be imitated with Mesa variables, for example `MESA_GL_VERSION_OVERRIDE=1.4` to force OpenGL ES.
