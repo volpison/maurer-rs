@@ -1,5 +1,5 @@
 [package]
-name = "winit-spike"
+name = "maurer"
 description = "The Maurer viewer: its own interface on winit and glow"
 version.workspace = true
 edition.workspace = true

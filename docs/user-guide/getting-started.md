@@ -7,7 +7,7 @@ This is the start of a Rust version of Maurer. What exists is a trial viewer: it
 There is no download yet. In the project folder, with [Rust](https://rustup.rs/) installed, run:
 
 ```
-cargo run --release -p winit-spike -- samples/house.maurer
+cargo run --release -p maurer -- samples/house.maurer
 ```
 
 The first time takes a few minutes. Leave out the file name to start with an empty window.
