@@ -3,12 +3,15 @@
 //! Draws the plan of a level into a picture of its own, in the colours of the Python program.
 
 use maurer_core::model::{Point, Site};
-use maurer_geom::{Detail, Plan, PlanView, north_arrow};
+use maurer_geom::{Detail, NamedRoom, Plan, PlanView, north_arrow};
 use tiny_skia::{Color, FillRule, Paint, Path, PathBuilder, Pixmap, Stroke, StrokeDash, Transform};
 
 use crate::paint::Painter;
+use crate::ui::LINE;
 
 const GRID: [u8; 3] = [227, 230, 234];
+const FLOOR: [u8; 3] = [238, 244, 234];
+const FLOOR_TEXT: [u8; 3] = [63, 107, 53];
 const SLAB: [u8; 3] = [138, 150, 163];
 const BELOW: [u8; 3] = [185, 194, 204];
 const WALL: [u8; 3] = [74, 85, 96];
@@ -59,14 +62,13 @@ impl Canvas<'_> {
     }
 
     fn fill(&mut self, path: &Path, colour: [u8; 3], alpha: u8) {
+        self.fill_rule(path, colour, alpha, FillRule::Winding);
+    }
+
+    fn fill_rule(&mut self, path: &Path, colour: [u8; 3], alpha: u8, rule: FillRule) {
         let transform = Transform::from_scale(self.scale, self.scale);
-        self.picture.fill_path(
-            path,
-            &paint(colour, alpha),
-            FillRule::Winding,
-            transform,
-            None,
-        );
+        self.picture
+            .fill_path(path, &paint(colour, alpha), rule, transform, None);
     }
 
     fn stroke(&mut self, path: &Path, colour: [u8; 3], width: f32, dashed: bool) {
@@ -86,6 +88,39 @@ fn paint(colour: [u8; 3], alpha: u8) -> Paint<'static> {
     let mut paint = Paint::default();
     paint.set_color_rgba8(colour[0], colour[1], colour[2], alpha);
     paint
+}
+
+/// Write as much as fits in the room: its name and area, else the name, else the
+/// area. When nothing fits, zooming in shows it.
+fn label(
+    painter: &mut Painter,
+    picture: &mut Pixmap,
+    scale: f32,
+    view: &PlanView,
+    named: &NamedRoom,
+) {
+    let area = format!("{:.2} m²", named.room.area);
+    let choices = match &named.name {
+        Some(name) => vec![vec![name, &area], vec![name], vec![&area]],
+        None => vec![vec![&area]],
+    };
+    let [x, y] = view.to_screen(named.room.label.into());
+    for lines in choices {
+        let width = lines
+            .iter()
+            .map(|line| painter.width(line))
+            .fold(0.0, f32::max);
+        let height = LINE * lines.len() as f32;
+        let metres = |pixels: f32| f64::from(pixels) / view.scale;
+        if named.room.fits(metres(width), metres(height)) {
+            let top = y as f32 - (height - LINE) / 2.0;
+            for (i, line) in lines.iter().enumerate() {
+                let at = (x as f32 - painter.width(line) / 2.0, top + LINE * i as f32);
+                painter.text(picture, scale, at, line, FLOOR_TEXT);
+            }
+            return;
+        }
+    }
 }
 
 /// `scale` is the number of physical pixels to a logical one.
@@ -114,6 +149,20 @@ pub fn draw(painter: &mut Painter, scale: f32, drawing: &Drawing<'_>) -> Option<
     }
     for &y in &grid.ys {
         canvas.rect(0.0, y as f32 - 0.5, width, 1.0, GRID);
+    }
+    for named in &plan.rooms {
+        let mut floor = PathBuilder::new();
+        let room = &named.room;
+        for ring in std::iter::once(&room.outline).chain(&room.holes) {
+            let ring: Vec<Point> = ring.iter().map(|&p| p.into()).collect();
+            if let Some(path) = canvas.path(&screen(&ring), true) {
+                floor.push_path(&path);
+            }
+        }
+        if let Some(path) = floor.finish() {
+            // Every other ring is a hole, as Qt fills paths.
+            canvas.fill_rule(&path, FLOOR, 255, FillRule::EvenOdd);
+        }
     }
     for slab in &plan.slabs {
         if let Some(path) = canvas.path(&screen(slab), true) {
@@ -159,6 +208,9 @@ pub fn draw(painter: &mut Painter, scale: f32, drawing: &Drawing<'_>) -> Option<
                 }
             }
         }
+    }
+    for named in &plan.rooms {
+        label(painter, canvas.picture, scale, &view, named);
     }
     if let Some(site) = site {
         let north = north_arrow(f64::from(width), site.north);

@@ -22,7 +22,7 @@ The [spike](docs/technical/spike-plan.md) is finished: the interface is built on
 
 ## Next
 
-1. The plan view, read-only: ✅ plan, level list and views; rooms with names and areas still to come.
+1. ✅ The plan view, read-only, with rooms
 2. Saving, with autosave. Required before anything can be edited.
 3. Drawing walls.
 
